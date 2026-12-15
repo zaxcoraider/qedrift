@@ -1,6 +1,6 @@
 """Risk test 2: how many levels from a model are valid and solvable?
 
-Usage: uv run python scripts/baseline.py [N] [model]
+Usage: uv run python scripts/baseline.py [N] [model] [effort|default]
 Writes results to runs/baseline-<model>.jsonl (runs/ is gitignored).
 """
 import json
@@ -16,6 +16,8 @@ from qedrift.prompting import SYSTEM, extract_level, request_text
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 50
 MODEL = sys.argv[2] if len(sys.argv) > 2 else GLM_FLASH
+EFFORT = sys.argv[3] if len(sys.argv) > 3 else "low"   # "default" = do not send reasoning_effort
+EXTRA = {} if EFFORT == "default" else {"reasoning_effort": EFFORT}
 random.seed(7)
 REQS = [(random.choice(["easy", "medium", "hard"]),
          random.choice(["ice slides", "keeping crates out of corners", "pushing crates in the right order"]),
@@ -27,7 +29,7 @@ def one(req):
     try:
         txt, usage, secs = chat(MODEL, [{"role": "system", "content": SYSTEM},
                                         {"role": "user", "content": request_text(diff, focus, boxes, size)}],
-                                max_tokens=4000, temperature=1.0, reasoning_effort="low")
+                                max_tokens=4000, temperature=1.0, **EXTRA)
     except FireworksError as e:
         return {"req": req, "stage": "api_error", "error": str(e)[:200]}
     rows = extract_level(txt)
