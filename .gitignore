@@ -30,3 +30,6 @@ __pycache__/
 # Training runs / large generated data
 runs/
 data/generated/
+
+# Third-party checkouts
+vendor/
