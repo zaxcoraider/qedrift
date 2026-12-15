@@ -33,3 +33,5 @@ data/generated/
 
 # Third-party checkouts
 vendor/
+runs-*.log
+*.log
