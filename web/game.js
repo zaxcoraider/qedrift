@@ -119,7 +119,37 @@ function showPanel(d) {
     ? `Designed by our trained model. <span class="chip good">${t.solvable || 0}/${d.candidates} drafts passed the solver</span>`
     : `Made by the solver-backed generator${d.candidates ? ` (model drafts: ${t.solvable || 0}/${d.candidates} passed)` : ''}.`;
   $('proofbox').classList.remove('muted');
+  showDrafts(d);
   $('proofbox').innerHTML = `<span class="chip good">✓ solvable</span> in ${d.proof.pushes} pushes, ${d.proof.moves.length} moves.<div class="muted" style="margin-top:6px">${src}</div>`;
+}
+
+const COLORS = {'#': '#2a3a4a', '.': '#1a2a38', '~': '#9fd8f0', 'o': '#ffb547', 'P': '#f4f7fa', '+': '#f4f7fa', 'p': '#f4f7fa',
+                'B': '#d9824b', '*': '#6fd39a', 'b': '#d9824b', ' ': '#1a2a38'};
+const LABEL = {solvable: '✓ solvable', unsolvable: '✗ unsolvable', invalid: '✗ broken', no_level: '✗ no level',
+               too_hard_to_check: '? too big', api_error: '✗ error'};
+function thumb(rows) {
+  const c = document.createElement('canvas');
+  if (!rows) { c.width = c.height = 8; return c; }
+  const h = rows.length, w = Math.max(...rows.map(r => r.length)), k = 6;
+  c.width = w * k; c.height = h * k;
+  const g = c.getContext('2d');
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { g.fillStyle = COLORS[ch] || '#1a2a38'; g.fillRect(x * k, y * k, k, k); }));
+  return c;
+}
+function showDrafts(d) {
+  const box = $('drafts'); box.innerHTML = '';
+  $('drafts-h').classList.toggle('hidden', !d.drafts);
+  if (!d.drafts) return;
+  const chosen = d.source === 'trained-model' ? d.level.join('\n') : null;
+  for (const dr of d.drafts) {
+    const el = document.createElement('div');
+    const isChosen = chosen && dr.rows && dr.rows.join('\n') === chosen;
+    el.className = `draft ${dr.status === 'solvable' ? 'pass' : 'fail'} ${isChosen ? 'chosen' : ''}`;
+    el.title = dr.error || (dr.status === 'solvable' ? `${dr.pushes} pushes` : dr.status);
+    el.appendChild(thumb(dr.rows));
+    el.appendChild(document.createTextNode(isChosen ? '★ chosen' : (LABEL[dr.status] || dr.status)));
+    box.appendChild(el);
+  }
 }
 
 async function fetchLevel(body) {

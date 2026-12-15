@@ -92,7 +92,9 @@ def plan_next(log: PlayLog, ask=rune) -> Plan:
         i, why = min(2, i + 1), "too easy: step up"
     else:
         why = "about right: hold"
-    focus = FOCUS.get(trouble) or "pushing crates in the right order"
+    # no clear trouble: rotate skills so play stays varied
+    focus = FOCUS.get(trouble) or ["ice slides", "keeping crates out of corners",
+                                   "pushing crates in the right order"][log.moves % 3]
     if trouble != "none":
         why += f", practise {focus}"
     return Plan(LEVELS[i], focus, why, reading)

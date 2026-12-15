@@ -95,3 +95,13 @@ def test_solver_reports_limit():
 def test_ice_slides_counted():
     res = solve(parse(["########", "#......#", "#.PB~~o#", "#......#", "########"]))
     assert res.solved and res.pushes == 1 and res.slides == 1
+
+
+def test_check_endpoint_logic():
+    from qedrift.server import handle_check
+    ok = handle_check({"level": SHARED[0]["rows"]})
+    assert ok["valid"] and ok["status"] == "solved" and ok["proof"]["pushes"] == 2
+    bad = handle_check({"level": ["#####", "#PB.#", "#####"]})
+    assert not bad["valid"] and "must match" in bad["error"]
+    stuck = handle_check({"level": "#####\n#B..#\n#.P.#\n#..o#\n#####"})
+    assert stuck["status"] == "unsolvable"

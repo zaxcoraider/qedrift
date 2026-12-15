@@ -34,7 +34,10 @@ class Candidate:
 
 
 def _one(model: str, plan: Plan, extra: dict) -> Candidate:
-    req = request_text(plan.difficulty, plan.focus, BOXES[plan.difficulty], SIZE[plan.difficulty])
+    boxes = BOXES[plan.difficulty]
+    if plan.focus == "pushing crates in the right order":
+        boxes = max(boxes, 2)      # order needs at least two crates
+    req = request_text(plan.difficulty, plan.focus, boxes, SIZE[plan.difficulty])
     try:
         txt, _, _ = chat(model, [{"role": "system", "content": SYSTEM}, {"role": "user", "content": req}],
                          max_tokens=600, temperature=1.0, **extra)
@@ -66,7 +69,9 @@ def make_level(plan: Plan, n: int = 8, model: str = DESIGNER, extra: dict | None
         cands = list(ex.map(lambda _: _one(model, plan, extra or {}), range(n)))
     good = [c for c in cands if c.status == "solvable"]
     tally = {s: sum(c.status == s for c in cands) for s in {c.status for c in cands}}
-    out = {"plan": asdict(plan), "candidates": n, "tally": tally, "seconds": round(time.perf_counter() - t, 2)}
+    drafts = [{"rows": c.rows, "status": c.status, "pushes": c.pushes, "error": c.error} for c in cands]
+    out = {"plan": asdict(plan), "candidates": n, "tally": tally, "drafts": drafts,
+           "seconds": round(time.perf_counter() - t, 2)}
     if not good:
         return {**out, "level": None}
     best = min(good, key=lambda c: (_distance(c, plan.difficulty), -c.pushes))

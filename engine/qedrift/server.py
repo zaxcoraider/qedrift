@@ -1,7 +1,8 @@
 """Tiny HTTP server: serves the web game and the engine API (standard library only).
 
 POST /api/level   body {"log": {...PlayLog fields...}} or {} for the first level
-                  -> {"level": rows, "proof": {...}, "plan": {...}, "source": ..., ...}
+                  -> {"level": rows, "proof": {...}, "plan": {...}, "source": ..., "drafts": [...]}
+POST /api/check   body {"level": [rows]} -> {"valid", "status", "proof", "features"}
 Run: uv run python -m qedrift.server [port]
 """
 from __future__ import annotations
@@ -44,17 +45,39 @@ def handle_level(body: dict) -> dict:
     return {**out, **_fallback(plan)}
 
 
+def handle_check(body: dict) -> dict:
+    """Solver as a service: is this level valid and solvable? How hard is it?"""
+    rows = body.get("level")
+    if isinstance(rows, str):
+        rows = rows.strip("\n").split("\n")
+    if not isinstance(rows, list) or not rows:
+        return {"valid": False, "error": "send {\"level\": [rows...]}"}
+    try:
+        lv = parse(rows)
+    except Exception as e:
+        return {"valid": False, "error": str(e)}
+    res = solve(lv, limit=200_000)
+    out = {"valid": True, "status": res.status, "explored": res.explored}
+    if res.solved:
+        out.update(proof={"moves": res.moves, "pushes": res.pushes}, features=label(lv, res))
+    return out
+
+
+ROUTES = {"/api/level": handle_level, "/api/check": handle_check}
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(WEB), **kw)
 
     def do_POST(self):
-        if self.path != "/api/level":
+        route = ROUTES.get(self.path)
+        if route is None:
             return self.send_error(404)
         try:
             n = int(self.headers.get("Content-Length") or 0)
             body = json.loads(self.rfile.read(min(n, 20_000)) or b"{}")
-            data, code = handle_level(body), 200
+            data, code = route(body), 200
         except Exception as e:  # report, never crash the server
             data, code = {"error": type(e).__name__, "detail": str(e)[:300]}, 500
         raw = json.dumps(data).encode()

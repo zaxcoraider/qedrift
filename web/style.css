@@ -63,3 +63,11 @@ button:hover { background: #28405a; }
 .ov-body { color: var(--muted); margin-bottom: 14px; }
 .spinner { width: 26px; height: 26px; margin: 0 auto; border: 3px solid #2d465c; border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+.hidden { display: none; }
+.drafts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.draft { background: #0c1822; border: 1px solid #22384c; border-radius: 8px; padding: 5px; text-align: center; font-size: 11px; color: var(--muted); }
+.draft canvas { width: 100%; image-rendering: pixelated; display: block; margin-bottom: 3px; border-radius: 3px; }
+.draft.pass { border-color: #2f6b4b; }
+.draft.fail { opacity: .55; }
+.draft.chosen { border-color: var(--accent); box-shadow: 0 0 0 2px #7cc6ea55; color: var(--ink); }
