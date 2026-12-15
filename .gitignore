@@ -1,0 +1,32 @@
+# PRIVATE planning notes — never commit, never push, never show judges
+private/
+prd.md
+architecture.md
+rules.md
+phases.md
+design.md
+memory.md
+Hackathondetails.md
+ideas.md
+submission-checklist.md
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# OS / tooling
+.DS_Store
+node_modules/
+fireworks-nexus-knowledge.md
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Training runs / large generated data
+runs/
+data/generated/
