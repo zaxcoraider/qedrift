@@ -61,7 +61,7 @@ function syncPieces(slideFrom, slideTo, slid) {
 
 // ---------- moves ----------
 function move(d) {
-  if (busy) return;
+  if (busy || !$('intro').classList.contains('hidden')) return;
   const s = step(L, player, boxes, d);
   if (!s) { board.classList.remove('shake'); void board.offsetWidth; board.classList.add('shake'); return; }
   history.push({player, boxes, slid: s.slid, pushed: s.pushed});
@@ -214,4 +214,6 @@ board.addEventListener('touchend', e => {
   if (Math.max(Math.abs(dx), Math.abs(dy)) > 24) move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u'));
 });
 
+if (!localStorage.getItem('qd-intro')) $('intro').classList.remove('hidden');
+$('start').onclick = () => { localStorage.setItem('qd-intro', '1'); $('intro').classList.add('hidden'); };
 fetchLevel({}).then(load).catch(e => { board.textContent = `Could not load: ${e.message}`; });
