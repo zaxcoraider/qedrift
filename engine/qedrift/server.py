@@ -131,7 +131,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(raw)
 
     def log_message(self, fmt, *args):
-        if "/api/" in (args[0] if args else ""):
+        if "/api/" in str(args[0] if args else "") or "429" in str(args):
             super().log_message(fmt, *args)
 
 
