@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qedrift</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="mark">∎</span> Qedrift</div>
+  <div class="tag">Levels made for you. Proven solvable before you play.</div>
+</header>
+
+<main>
+  <section class="play">
+    <div class="hud">
+      <span id="lvl">Level 1</span>
+      <span id="diff" class="pill">easy</span>
+      <span id="moves">0 moves</span>
+      <span id="par"></span>
+    </div>
+    <div id="board" class="board" aria-label="puzzle board"></div>
+    <div class="controls">
+      <button id="undo" title="Undo (Z)">↶ Undo</button>
+      <button id="restart" title="Restart (R)">⟲ Restart</button>
+      <button id="skip" title="Too hard? Skip">Skip</button>
+      <button id="proof" title="Watch the solver's proof">Show proof</button>
+    </div>
+    <div class="pad">
+      <button data-d="u">▲</button>
+      <div><button data-d="l">◀</button><button data-d="d">▼</button><button data-d="r">▶</button></div>
+    </div>
+    <p class="help">Arrows or WASD to move. Push every crate onto a ring. Crates <b>slide on ice</b> until something stops them. You don't.</p>
+  </section>
+
+  <aside class="panel">
+    <h2>What the engine saw</h2>
+    <div id="reading" class="reading muted">Play a level. Rune reads how it went.</div>
+    <h2>Why this level</h2>
+    <div id="why" class="muted">Your first level is a warm-up.</div>
+    <h2>Proof</h2>
+    <div id="proofbox" class="muted">—</div>
+  </aside>
+</main>
+
+<div id="overlay" class="overlay hidden">
+  <div class="card">
+    <div id="ov-title" class="ov-title">Solved</div>
+    <div id="ov-body" class="ov-body"></div>
+    <div class="spinner"></div>
+  </div>
+</div>
+
+<script type="module" src="game.js"></script>
+</body>
+</html>

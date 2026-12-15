@@ -76,3 +76,17 @@ def sample(rng: random.Random, tries: int = 200, limit: int = 60_000):
             continue
         return render(lv).split("\n"), {**label(lv, res), "size": max(w, h)}
     return None
+
+
+def sample_for(rng: random.Random, difficulty: str, focus: str | None = None, tries: int = 400):
+    """A solver-proven random level of the wanted difficulty (fallback / first level)."""
+    best = None
+    for _ in range(tries):
+        s = sample(rng, tries=50)
+        if not s:
+            continue
+        if s[1]["difficulty"] == difficulty:
+            if focus is None or s[1]["focus"] == focus:
+                return s
+            best = best or s
+    return best
