@@ -62,8 +62,24 @@ class Plan:
     reading: dict
 
 
+def _questions(log: PlayLog) -> dict:
+    """Only offer a trouble the log has evidence for, so Rune can't guess one."""
+    crit = dict(QUESTIONS["main_trouble"]["criteria"])
+    if log.undos_after_slide == 0 and not any("slid" in a for a in log.recent):
+        crit.pop("ice")
+    if log.dead_corners == 0:
+        crit.pop("corners")
+    if log.undos + log.restarts == 0 and log.solved:
+        crit.pop("order")
+    qs = {k: v for k, v in QUESTIONS.items() if k != "main_trouble"}
+    if len(crit) > 1:
+        qs["main_trouble"] = {**QUESTIONS["main_trouble"], "criteria": crit}
+    return qs
+
+
 def plan_next(log: PlayLog, ask=rune) -> Plan:
-    ans, _, _ = ask(log.to_text(), QUESTIONS)
+    ans, _, _ = ask(log.to_text(), _questions(log))
+    ans.setdefault("main_trouble", {"choice": "none"})
     frus = ans["frustrated"]["noul"]
     quit_ = ans["about_to_quit"]["noul"]
     trouble = ans["main_trouble"]["choice"]
