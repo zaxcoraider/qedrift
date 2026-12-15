@@ -1,0 +1,11 @@
+.env
+.env.*
+private/
+vendor/
+data/
+runs/
+engine/runs/
+engine/.venv/
+**/__pycache__
+*.log
+.git

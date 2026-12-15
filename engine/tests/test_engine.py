@@ -105,3 +105,14 @@ def test_check_endpoint_logic():
     assert not bad["valid"] and "must match" in bad["error"]
     stuck = handle_check({"level": "#####\n#B..#\n#.P.#\n#..o#\n#####"})
     assert stuck["status"] == "unsolvable"
+
+
+def test_rate_limit_and_daily_cap(monkeypatch):
+    from qedrift import server
+    monkeypatch.setattr(server, "PER_IP_PER_MIN", 3)
+    server._hits.clear()
+    assert [server.allow("1.2.3.4") for _ in range(4)] == [True, True, True, False]
+    assert server.allow("5.6.7.8")
+    monkeypatch.setattr(server, "DAILY_MODEL_LEVELS", 2)
+    server._day.update(date="", count=0)
+    assert [server.model_budget_left() for _ in range(3)] == [True, True, False]

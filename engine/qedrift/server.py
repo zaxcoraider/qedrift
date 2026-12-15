@@ -8,6 +8,9 @@ Run: uv run python -m qedrift.server [port]
 from __future__ import annotations
 
 import json
+import os
+import threading
+import time
 import random
 import sys
 from dataclasses import asdict, fields
@@ -21,6 +24,38 @@ from .reader import Plan, PlayLog, plan_next
 from .solver import solve
 
 WEB = Path(__file__).resolve().parents[2] / "web"
+
+# Spending guard: every /api/level with a log costs ~9 model calls.
+PER_IP_PER_MIN = int(os.environ.get("QD_PER_IP_PER_MIN", "12"))
+DAILY_MODEL_LEVELS = int(os.environ.get("QD_DAILY_MODEL_LEVELS", "2000"))   # ~$1/day worst case
+_hits: dict[str, list[float]] = {}
+_day = {"date": "", "count": 0}
+_lock = threading.Lock()
+
+
+def allow(ip: str) -> bool:
+    now = time.time()
+    with _lock:
+        q = [t for t in _hits.get(ip, []) if now - t < 60]
+        if len(q) >= PER_IP_PER_MIN:
+            _hits[ip] = q
+            return False
+        q.append(now)
+        _hits[ip] = q
+        if len(_hits) > 5000:
+            _hits.clear()
+    return True
+
+
+def model_budget_left() -> bool:
+    today = time.strftime("%Y-%m-%d", time.gmtime())
+    with _lock:
+        if _day["date"] != today:
+            _day.update(date=today, count=0)
+        if _day["count"] >= DAILY_MODEL_LEVELS:
+            return False
+        _day["count"] += 1
+    return True
 _rng = random.Random()
 
 
@@ -38,6 +73,10 @@ def handle_level(body: dict) -> dict:
         return {"plan": asdict(plan), **_fallback(plan)}
     keys = {f.name for f in fields(PlayLog)}
     log = PlayLog(**{k: v for k, v in raw.items() if k in keys})
+    if not model_budget_left():
+        # daily cap hit: still serve a proven level, just without the paid models
+        plan = Plan(log.difficulty, "keeping crates out of corners", "daily model budget used: generator level", {})
+        return {"plan": asdict(plan), **_fallback(plan)}
     plan = plan_next(log)
     out = make_level(plan, n=8)
     if out.get("level"):
@@ -71,12 +110,16 @@ class Handler(SimpleHTTPRequestHandler):
         super().__init__(*a, directory=str(WEB), **kw)
 
     def do_POST(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        raw_body = self.rfile.read(min(n, 20_000))
         route = ROUTES.get(self.path)
         if route is None:
             return self.send_error(404)
+        ip = (self.headers.get("X-Forwarded-For") or self.client_address[0]).split(",")[0].strip()
+        if not allow(ip):
+            return self.send_error(429, "Too many requests, slow down")
         try:
-            n = int(self.headers.get("Content-Length") or 0)
-            body = json.loads(self.rfile.read(min(n, 20_000)) or b"{}")
+            body = json.loads(raw_body or b"{}")
             data, code = route(body), 200
         except Exception as e:  # report, never crash the server
             data, code = {"error": type(e).__name__, "detail": str(e)[:300]}, 500
@@ -94,5 +137,6 @@ class Handler(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8787
-    print(f"Qedrift on http://localhost:{port}")
-    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    host = os.environ.get("HOST", "0.0.0.0" if os.environ.get("PORT") else "127.0.0.1")
+    print(f"Qedrift on http://{host}:{port}")
+    ThreadingHTTPServer((host, port), Handler).serve_forever()
