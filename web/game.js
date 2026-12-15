@@ -97,7 +97,7 @@ function load(data) {
   log = newLog(); startT = lastT = performance.now();
   $('lvl').textContent = `Level ${levelNo}`;
   $('diff').textContent = data.plan?.difficulty || 'easy';
-  $('par').textContent = `par ${data.proof.moves.length}`;
+  $('par').textContent = `proof route ${data.proof.moves.length} moves`;
   showPanel(data);
   draw();
 }
