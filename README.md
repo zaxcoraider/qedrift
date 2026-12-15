@@ -1,0 +1,110 @@
+# Qedrift
+
+**An engine that invents puzzle levels made for each player — and proves every one is solvable before they play.**
+Plus a box-pushing game on ice that runs on it.
+
+Procedural levels have two old problems: they can be impossible, and they ignore the person playing.
+Qedrift fixes both in one loop:
+
+```
+play log ──► Rune reads the player ──► plan (easier / same / harder + skill to practise)
+                                         │
+                                         ▼
+              trained level model writes 8 drafts in parallel
+                                         │
+                                         ▼
+              solver checks every draft ──► keeps only proven-solvable ones
+                                         │
+                                         ▼
+              best fit for the plan ──► level + full solution (the proof)
+```
+
+- **Proof, not hope.** A level only reaches the player after a search-based solver has found a full solution. The solution ships with the level.
+- **Made for the player.** [Rune](https://fireworks.ai) (Fireworks' decision model) reads the play log — undos, restarts, crates slid on ice, crates jammed in corners, pauses — and returns probabilities: frustrated, about to quit, what they're struggling with. Plain facts catch "too easy".
+- **A small model trained for the job.** The level designer is GLM 5.3 Flash fine-tuned on Fireworks, with the solver as the teacher (reward = solvable + right difficulty + uses the requested skill).
+
+## The game
+
+Push every crate onto a ring. Crates **slide on ice** until a wall or another crate stops them. You don't slide.
+Arrows / WASD to move, `Z` undo, `R` restart, **Skip** if a level is too hard, **Show proof** to watch the solver's solution.
+The side panel shows what the engine read, why it chose the next level, and the drafts the solver rejected.
+
+## For game makers: the API
+
+One endpoint gives you the next level for a player. Send what happened on the last level:
+
+```bash
+curl -X POST http://localhost:8787/api/level -H 'Content-Type: application/json' -d '{
+  "log": {"difficulty": "medium", "par_moves": 18, "moves": 61, "seconds": 142,
+          "undos": 14, "undos_after_slide": 6, "restarts": 3, "dead_corners": 2,
+          "solved": false, "gave_up": true,
+          "recent": ["push right (crate slid 2 on ice)", "undo", "undo", "restart"]}
+}'
+```
+
+Response (shortened):
+
+```json
+{
+  "level": ["#######", "#o....#", "#.PB.##", "#....##", "#######"],
+  "proof": {"moves": "ulll...", "pushes": 3},
+  "plan": {"difficulty": "easy", "focus": "ice slides", "reason": "struggling: step down, practise ice slides",
+           "reading": {"frustrated": 0.92, "about_to_quit": 0.47, "trouble": "ice"}},
+  "source": "trained-model",
+  "tally": {"solvable": 5, "unsolvable": 1, "invalid": 2},
+  "drafts": [ ... all 8 drafts with the solver's verdict ... ]
+}
+```
+
+Send `{}` for a player's first level. Already have your own levels? Check them with the same solver:
+
+```bash
+curl -X POST http://localhost:8787/api/check -d '{"level": ["#######", "#.PB~o#", "#######"]}'
+# {"valid": true, "status": "solved", "proof": {"moves": "r", "pushes": 1}, "features": {...}}
+```
+
+Level format: `#` wall · `.` floor · `~` ice · `o` target · `P` player · `B` crate · `*` crate on target · `+` player on target · `p`/`b` player/crate on ice.
+
+## Run it
+
+```bash
+cp .env.example .env          # then put your Fireworks API key in .env (never commit it)
+cd engine
+uv sync
+uv run pytest                 # rules, solver, reader, reward
+uv run python -m qedrift.server 8787
+# open http://localhost:8787
+node ../web/test_rules.mjs    # browser rules == Python rules
+```
+
+## How it's built
+
+| Part | Where |
+|---|---|
+| Rules (single source of truth) | `engine/qedrift/rules.py` — the browser copy `web/rules.js` is checked against it on 6 proofs + 300 random games |
+| Solver (push-based search, dead-corner pruning) | `engine/qedrift/solver.py` |
+| Player reader (Rune + facts) | `engine/qedrift/reader.py` |
+| Engine loop (drafts → solver → pick) | `engine/qedrift/engine.py` |
+| RL reward (solver as teacher) | `engine/qedrift/reward.py`, training script `engine/rl/train_rl.py` |
+| Training data (solver-proven levels) | `engine/qedrift/generate.py`, `engine/scripts/build_dataset.py` |
+
+## Results so far
+
+Same 50 requests, every answer checked by the solver:
+
+| Model | Solvable | Avg reward | Time / level | Tokens / level |
+|---|---|---|---|---|
+| GLM 5.3 Flash (base, thinking) | 54% | 0.46 | 8.2 s | ~1,260 |
+| Pilot fine-tune (200 examples) | 30% | 0.27 | 2.5 s | ~32 |
+| SFT v1 (2,400 examples) | *training* | | | |
+| RL with solver reward | *next* | | | |
+
+With 8 drafts per request the engine still returns a proven level every time (and falls back to the solver-backed generator if all 8 fail).
+The pilot is honest evidence of the problem: copying examples teaches the *look* of a level, not whether it can be solved — which is why the RL step uses the solver as the reward.
+
+## Built with
+
+- [Fireworks AI](https://fireworks.ai): serverless training (free tier) for GLM 5.3 Flash, Specialized Model Inference for the fine-tuned adapter, Rune for reading players.
+- RL and SFT loops from the [Fireworks Training Cookbook](https://github.com/fw-ai-external/cookbook) (Apache 2.0); `engine/rl/train_rl.py` adapts its DeepMath serverless GRPO example.
+- Code written with AI assistance (Claude Code routed through Fireworks Nexus).
+- The puzzle is box-pushing with an ice twist; the level format and rules here are original to this project.
