@@ -35,3 +35,4 @@ data/generated/
 vendor/
 runs-*.log
 *.log
+!.env.example
