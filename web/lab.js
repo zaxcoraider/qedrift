@@ -1,11 +1,12 @@
-/* Engine Lab: send a real player log to the live engine, show exactly what came
-   back. No fake numbers: every value is read from the API responses. */
+/* Engine Lab: send a real player log to the live engine and show exactly what
+   came back. No invented metrics — every value is read from the API responses. */
 import {parse, step} from './rules.js';
 import {thumb} from './game.js';
 
 const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pct = x => Math.round(x * 100);
+const pad = (n, w) => String(n).padStart(w, '0');
 
 const PRESETS = [
   {id: 'struggling', name: 'Struggling', note: 'gave up, 14 undos, 3 restarts',
@@ -25,6 +26,9 @@ let selected = PRESETS[0];
 let running = false;
 let lastData = null;
 let t0 = 0;
+let runNo = 0;
+let lastRunAt = null;
+const latencies = [];
 
 // ---------- run log ----------
 function event(text) {
@@ -35,6 +39,24 @@ function event(text) {
   $('lab-events').appendChild(row);
   $('lab-events').scrollTop = $('lab-events').scrollHeight;
 }
+
+function drawSpark() {
+  const svg = $('lab-spark');
+  if (!latencies.length) { svg.innerHTML = ''; return; }
+  const vals = latencies.slice(-12);
+  const max = Math.max(...vals, 0.5);
+  const stepX = vals.length > 1 ? 116 / (vals.length - 1) : 0;
+  const pts = vals.map((v, i) => `${2 + i * stepX},${28 - (v / max) * 24}`);
+  svg.innerHTML = `<polyline points="${pts.join(' ')}" fill="none" stroke="#35C6F5" stroke-width="2" stroke-linejoin="round"/>` +
+    pts.map(p => `<circle cx="${p.split(',')[0]}" cy="${p.split(',')[1]}" r="2.2" fill="#35C6F5"/>`).join('');
+}
+
+function updateLastRun() {
+  if (!lastRunAt) return;
+  const s = Math.round((Date.now() - lastRunAt) / 1000);
+  $('lab-last').textContent = s < 3 ? 'Live session · just now' : `Live session · ${s}s ago`;
+}
+setInterval(updateLastRun, 1000);
 
 // ---------- selected level board ----------
 let L, p, bx, crates = [], playerEl = null, replayTimer = null;
@@ -102,20 +124,22 @@ const DRAFT_LABEL = {solvable: '✓ solvable', unsolvable: '✗ unsolvable', inv
 function renderRun(d, rtt) {
   lastData = d;
   const t = d.tally || {};
-  const rejected = (d.candidates || 0) - (t.solvable || 0);
-  const stats = [
-    ['Drafts', d.candidates ?? '—'],
-    ['Proven solvable', t.solvable ?? '—'],
-    ['Rejected', rejected],
-    ['On target', d.on_target === undefined ? '—' : (d.on_target ? 'yes' : 'no')],
-    ['Round trip', `${rtt.toFixed(2)}s`],
-    ['Level source', d.source || '—'],
-  ];
-  $('lab-metrics').innerHTML = stats.map(([k, v]) => `<div class="stat"><span class="stat-k">${k}</span><span class="stat-v">${v}</span></div>`).join('');
-  $('lab-metrics').classList.remove('hidden');
+  const n = d.candidates || 0;
+  const proven = t.solvable || 0;
+  const rejected = n - proven;
+
+  $('t-drafts').textContent = pad(n, 2);
+  $('t-verified').textContent = pad(proven, 2);
+  $('t-selected').textContent = pad(d.level ? 1 : 0, 2);
+  document.querySelectorAll('#lab-pipe li').forEach(li => {
+    li.classList.add('done');
+    li.classList.toggle('final', li.dataset.step === 'prove' && !!d.level);
+  });
 
   const log = selected.log;
-  $('lab-log').innerHTML = `<b>${selected.name}</b> — ${selected.note}<div class="muted small-note">${log.moves} moves · ${log.seconds}s · ${log.undos} undos · ${log.restarts} restarts · solved: ${log.solved}</div>`;
+  $('lab-log').innerHTML = `<b>${selected.name}</b><span class="muted"> — ${selected.note}</span>`;
+  $('lab-logstats').innerHTML = [['Moves', log.moves], ['Undos', log.undos], ['Restarts', log.restarts], ['Solved', log.solved ? 'yes' : 'no']]
+    .map(([k, v]) => `<div class="mini-stat"><b>${v}</b><span>${k}</span></div>`).join('');
   const r = d.plan?.reading || {};
   if ('frustrated' in r) {
     const bar = (name, v, hot) => `<div class="bar ${hot && v > .6 ? 'hot' : ''}"><div class="lbl"><span>${name}</span><span>${pct(v)}%</span></div><div class="track"><div class="fill" style="width:${pct(v)}%"></div></div></div>`;
@@ -123,10 +147,11 @@ function renderRun(d, rtt) {
       `<div style="margin-top:8px"><span class="chip">trouble: ${r.trouble}</span>${r.too_easy ? '<span class="chip">too easy</span>' : ''}</div>` +
       `<div class="muted small-note">Read by Rune from the play log</div>`;
   } else {
-    $('lab-reading').innerHTML = '<div class="muted">No Rune reading in this response.</div>';
+    $('lab-reading').innerHTML = '<div class="muted small-note">No Rune reading in this response.</div>';
   }
-  $('lab-plan').innerHTML = `<div class="plan"><b>${d.plan?.difficulty}</b> · ${d.plan?.focus}<div class="muted">${d.plan?.reason || ''}</div></div>`;
+  $('lab-plan').innerHTML = `<b>${d.plan?.difficulty}</b> · ${d.plan?.focus}<div class="muted small-note">${d.plan?.reason || ''}</div>`;
 
+  $('lab-cand-tag').textContent = d.drafts ? `${n} candidates` : '';
   const box = $('lab-drafts');
   box.innerHTML = '';
   const chosenRows = d.source === 'trained-model' && d.level ? d.level.join('\n') : null;
@@ -140,31 +165,45 @@ function renderRun(d, rtt) {
     box.appendChild(el);
   }
   $('lab-tally').textContent = d.drafts
-    ? `${t.solvable || 0} of ${d.candidates} drafts proven solvable · ${rejected} rejected · ${d.seconds}s on the server`
-    : 'No drafts in this response (level came from the solver-backed generator).';
+    ? `${proven} of ${n} drafts proven solvable · ${rejected} rejected · ${d.seconds}s on the server`
+    : 'No model drafts in this response — the level came from the solver-backed generator.';
+
+  $('s-received').textContent = pad(n, 2);
+  $('s-verified').textContent = pad(proven, 2);
+  $('s-rejected').textContent = pad(rejected, 2);
 
   if (d.level) {
     buildBoard(d.level);
     $('lab-proof').textContent = d.proof ? `${d.proof.pushes} pushes · ${d.proof.moves.length} moves` : '';
-  } else {
-    $('lab-board').innerHTML = '<div class="muted">No level returned.</div>';
   }
+  $('lab-match').textContent = d.on_target === undefined ? '—'
+    : `On target: ${d.on_target ? 'yes' : 'no'}${d.reward !== undefined ? ` · reward ${d.reward}` : ''}`;
+
+  const metrics = [
+    ['Solver pass rate', n ? `${Math.round(proven / n * 100)}%` : '—'],
+    ['Target difficulty', d.plan?.difficulty || '—'],
+    ['Latency', `${rtt.toFixed(2)}s`],
+    ['Fallback used', d.source === 'solver-generator' ? 'yes' : 'no'],
+  ];
+  $('lab-metric-grid').innerHTML = metrics.map(([k, v]) => `<div class="metric"><div class="tk">${k}</div><div class="mv">${v}</div></div>`).join('');
 }
 
 function renderChecks(d, check) {
   const items = [];
-  items.push(['Level parses (valid format)', check.valid === true]);
+  items.push(['Board parsing', check.valid === true]);
+  items.push(['Player and crate validation', check.valid === true]);
   items.push(['Solver found a solution', check.status === 'solved']);
   if (check.features) {
     const f = check.features;
     items.push([`Minimum pushes: ${f.pushes}`, true]);
     items.push([`Solution length: ${f.moves} moves`, true]);
     items.push([`Ice slides in the proof: ${f.ice_slides}`, f.ice_slides > 0]);
-    items.push([`Board size: ${f.size}`, true]);
-    items.push([`Crates: ${f.boxes}`, true]);
+    items.push([`Board size: ${f.size} · crates: ${f.boxes}`, true]);
   }
   if (d.on_target !== undefined) items.push(['Matches the plan (difficulty + skill)', d.on_target === true]);
-  $('lab-checks').innerHTML = items.map(([text, ok]) => `<li class="${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✗'} ${text}</li>`).join('');
+  $('lab-checks').innerHTML = items.map(([text, ok]) => `<li class="${ok ? 'ok' : 'bad'}"><span>${ok ? '✓' : '✗'} ${text}</span><span>${ok ? 'Passed' : 'Failed'}</span></li>`).join('');
+  $('lab-solver-tag').textContent = check.status === 'solved' ? 'Verified' : 'Not proven';
+  $('lab-solvable').classList.toggle('hidden', check.status !== 'solved');
 }
 
 async function run() {
@@ -174,8 +213,13 @@ async function run() {
   $('run-lab').textContent = 'Running…';
   $('lab-events').innerHTML = '';
   $('lab-checks').innerHTML = '';
+  $('lab-solvable').classList.add('hidden');
   lastData = null;
   t0 = performance.now();
+  runNo++;
+  $('lab-run-no').textContent = `#${pad(runNo, 4)}`;
+  $('lab-online').textContent = 'Running';
+  $('lab-dot').className = 'dot running';
   event(`sending the "${selected.name}" player log to /api/level`);
   event('server: read player → draft 8 levels → prove each → pick best fit');
   try {
@@ -183,6 +227,10 @@ async function run() {
     const rtt = (performance.now() - t0) / 1000;
     const d = await res.json();
     if (!res.ok) throw new Error(d.error || `HTTP ${res.status}`);
+    latencies.push(rtt);
+    drawSpark();
+    lastRunAt = Date.now();
+    updateLastRun();
     event(`engine responded in ${rtt.toFixed(2)}s — ${d.tally?.solvable ?? 0}/${d.candidates ?? 0} drafts proven solvable`);
     renderRun(d, rtt);
     if (d.level) {
@@ -193,9 +241,13 @@ async function run() {
       event(`verified: ${check.status}, ${check.features?.pushes ?? '?'} pushes, ${check.features?.ice_slides ?? 0} ice slides`);
     }
     event(`done — level ${d.on_target ? 'matches' : 'does not match'} the plan`);
+    $('lab-online').textContent = 'Online';
+    $('lab-dot').className = 'dot online';
   } catch (e) {
     event(`error: ${e.message}`);
-    $('lab-checks').innerHTML = `<li class="bad">✗ ${e.message}</li>`;
+    $('lab-checks').innerHTML = `<li class="bad"><span>✗ ${e.message}</span></li>`;
+    $('lab-online').textContent = 'Error';
+    $('lab-dot').className = 'dot error';
   }
   running = false;
   $('run-lab').disabled = false;

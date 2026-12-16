@@ -7,7 +7,7 @@
 <meta name="description" content="Qedrift is a level engine for puzzle games: a trained model drafts levels, a solver proves each one, and the next level fits how you just played.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -114,50 +114,91 @@
 </main>
 
 <main id="lab" class="view hidden">
-  <div class="game-top">
-    <a class="back" href="#/">← Home</a>
-    <span class="g-title">Engine Lab</span>
-  </div>
-  <p class="lab-intro">Send a player log, then watch the engine work: read the player, draft eight levels, prove them, pick one. Everything below comes from the live API — nothing is pre-recorded.</p>
+  <div class="lab-shell">
+    <aside class="lab-side">
+      <div class="lab-logo"><span class="flake" aria-hidden="true">❄</span><div>QEDRIFT<span>ENGINE LAB</span></div></div>
+      <nav class="lab-nav">
+        <a href="#lab-top" class="active">Overview</a>
+        <a href="#lab-generate">Generate</a>
+        <a href="#lab-candidates">Candidates</a>
+        <a href="#lab-solver">Solver</a>
+        <a href="#lab-reader">Player Reader</a>
+        <a href="#lab-metrics">Engine Metrics</a>
+        <a href="#lab-log">Run Log</a>
+        <a href="#/ice" class="play-link">Play Ice Push</a>
+      </nav>
+      <div class="lab-side-foot">Engine v1.0.0<div class="online"><span class="dot" id="lab-dot"></span><span id="lab-online">Idle</span></div></div>
+    </aside>
 
-  <div class="lab-controls">
-    <div class="presets" id="presets" role="group" aria-label="player log to send"></div>
-    <button id="run-lab" class="btn primary">Run the engine</button>
-  </div>
-
-  <div class="lab-metrics hidden" id="lab-metrics"></div>
-
-  <div class="lab-grid">
-    <section class="panel">
-      <h2>Read the player</h2>
-      <div id="lab-log" class="muted">Pick a player log, then run the engine.</div>
-      <div id="lab-reading"></div>
-      <div id="lab-plan"></div>
-    </section>
-    <section class="panel wide">
-      <h2>Drafts, checked by the solver</h2>
-      <div id="lab-drafts" class="drafts"></div>
-      <div id="lab-tally" class="muted" style="margin-top:10px"></div>
-    </section>
-    <section class="panel">
-      <h2>Verification</h2>
-      <ul class="checks" id="lab-checks"></ul>
-      <div class="muted small-note">Re-checked in your browser with <code>/api/check</code> after the run.</div>
-    </section>
-    <section class="panel">
-      <h2>Selected level</h2>
-      <div id="lab-board" class="board lab-board"></div>
-      <div class="mini-foot">
-        <button id="lab-replay" class="btn tiny">Replay the proof</button>
-        <span class="mini-note" id="lab-proof"></span>
+    <div class="lab-main">
+      <div class="lab-bar" id="lab-top">
+        <div>
+          <h1 class="lab-title">Puzzle Intelligence</h1>
+          <p class="lab-sub">Observe, verify and understand how Qedrift builds its next puzzle. Every number below comes from a live API call.</p>
+        </div>
+        <div class="run-status">
+          <div class="run-id">Generation run <b id="lab-run-no">—</b></div>
+          <div class="run-live"><span class="dot live"></span><span id="lab-last">No run yet</span></div>
+          <svg id="lab-spark" class="spark" width="120" height="30" viewBox="0 0 120 30" aria-label="round-trip latency per run"></svg>
+        </div>
       </div>
-    </section>
-  </div>
 
-  <section class="panel lab-events">
-    <h2>Run log</h2>
-    <div id="lab-events" class="events"></div>
-  </section>
+      <div class="lab-generate" id="lab-generate">
+        <div class="presets" id="presets" role="group" aria-label="player log to send"></div>
+        <button id="run-lab" class="btn primary">Run the engine</button>
+      </div>
+
+      <div class="lab-top-cards">
+        <div class="tcard"><span class="tico draft"></span><div><div class="tk">Drafts</div><div class="tv" id="t-drafts">—</div></div></div>
+        <div class="tcard"><span class="tico verified"></span><div><div class="tk">Verified</div><div class="tv" id="t-verified">—</div></div></div>
+        <div class="tcard"><span class="tico selected"></span><div><div class="tk">Selected</div><div class="tv" id="t-selected">—</div></div></div>
+        <div class="tcard pipeline"><div class="tk">Pipeline progress</div>
+          <ol class="pipe" id="lab-pipe">
+            <li data-step="read">Read</li><li data-step="design">Design</li><li data-step="verify">Verify</li><li data-step="rank">Rank</li><li data-step="prove">Prove</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="lab-panels">
+        <section class="panel" id="lab-reader">
+          <h3>1. Player Intelligence</h3>
+          <div class="session" id="lab-log">Pick a player log, then run the engine.</div>
+          <div class="mini-stats" id="lab-logstats"></div>
+          <div id="lab-reading"></div>
+          <div class="next-target"><span class="bulb" aria-hidden="true">◐</span><div><div class="tk">Next puzzle target</div><div id="lab-plan">—</div></div></div>
+        </section>
+        <section class="panel" id="lab-candidates">
+          <h3>2. AI Generation Room <span class="tag-ok" id="lab-cand-tag"></span></h3>
+          <div id="lab-drafts" class="drafts"></div>
+          <div id="lab-tally" class="muted small-note"></div>
+        </section>
+        <section class="panel" id="lab-solver">
+          <h3>3. Solver Verification <span class="tag-ok" id="lab-solver-tag"></span></h3>
+          <div class="solver-counts"><div><b id="s-received">—</b><span>Received</span></div><div class="ok"><b id="s-verified">—</b><span>Verified</span></div><div class="bad"><b id="s-rejected">—</b><span>Rejected</span></div></div>
+          <ul class="checks" id="lab-checks"></ul>
+          <div class="solvable-badge hidden" id="lab-solvable">Solvable<span>Proof reconstructed by the solver</span></div>
+        </section>
+        <section class="panel" id="lab-selected">
+          <h3>4. Selected Puzzle</h3>
+          <div id="lab-board" class="board lab-board"></div>
+          <div class="match-line" id="lab-match">—</div>
+          <button id="lab-replay" class="btn replay">Play proof replay</button>
+          <div class="muted small-note" id="lab-proof"></div>
+        </section>
+      </div>
+
+      <div class="lab-bottom">
+        <section class="panel" id="lab-metrics">
+          <h3>Engine Metrics</h3>
+          <div class="metric-grid" id="lab-metric-grid"></div>
+        </section>
+        <section class="panel" id="lab-log">
+          <h3>Recent Events</h3>
+          <div id="lab-events" class="events"></div>
+        </section>
+      </div>
+    </div>
+  </div>
 </main>
 
 <div id="intro" class="overlay hidden">
