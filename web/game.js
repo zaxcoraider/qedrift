@@ -123,17 +123,21 @@ function showPanel(d) {
   $('proofbox').innerHTML = `<span class="chip good">✓ solvable</span> in ${d.proof.pushes} pushes, ${d.proof.moves.length} moves.<div class="muted" style="margin-top:6px">${src}</div>`;
 }
 
-const COLORS = {'#': '#35566f', '.': '#0f2233', '~': '#5ccbef', 'o': '#f2b24b', 'P': '#eaf4fb', '+': '#eaf4fb', 'p': '#eaf4fb',
-                'B': '#de8a56', '*': '#7fddaa', 'b': '#de8a56', ' ': '#0f2233'};
+const COLORS = {'#': '#4f97cf', '.': '#0d2034', '~': '#9fe6fa', 'o': '#f2b24b', 'P': '#eaf4fb', '+': '#eaf4fb', 'p': '#eaf4fb',
+                'B': '#e48a4c', '*': '#7fddaa', 'b': '#e48a4c', ' ': '#0d2034'};
 const LABEL = {solvable: '✓ solvable', unsolvable: '✗ unsolvable', invalid: '✗ broken', no_level: '✗ no level',
                too_hard_to_check: '? too big', api_error: '✗ error'};
 export function thumb(rows) {
   const c = document.createElement('canvas');
   if (!rows) { c.width = c.height = 8; return c; }
-  const h = rows.length, w = Math.max(...rows.map(r => r.length)), k = 6;
+  const h = rows.length, w = Math.max(...rows.map(r => r.length)), k = 8;
   c.width = w * k; c.height = h * k;
   const g = c.getContext('2d');
-  rows.forEach((r, y) => [...r].forEach((ch, x) => { g.fillStyle = COLORS[ch] || '#1a2a38'; g.fillRect(x * k, y * k, k, k); }));
+  g.fillStyle = '#081626'; g.fillRect(0, 0, c.width, c.height);
+  rows.forEach((r, y) => [...r].forEach((ch, x) => {
+    g.fillStyle = COLORS[ch] || '#0d2034'; g.fillRect(x * k + .5, y * k + .5, k - 1, k - 1);
+    if (ch === '#') { g.fillStyle = '#cdeeff66'; g.fillRect(x * k + .5, y * k + .5, k - 1, 1); }
+  }));
   return c;
 }
 function showDrafts(d) {

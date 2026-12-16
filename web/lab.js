@@ -29,23 +29,32 @@ let t0 = 0;
 let runNo = 0;
 let lastRunAt = null;
 const latencies = [];
+const session = {runs: 0, drafts: 0, proven: 0, onTarget: 0, fallback: 0};
+const BANDS = {easy: [2, 3], medium: [4, 7], hard: [8, 14]};
 
 // ---------- run log ----------
-function event(text) {
+function event(actor, text, ok = true) {
   const row = document.createElement('div');
   row.className = 'event';
-  const dt = ((performance.now() - t0) / 1000).toFixed(2);
-  row.innerHTML = `<span class="ev-time">+${dt}s</span><span>${text}</span>`;
-  $('lab-events').appendChild(row);
-  $('lab-events').scrollTop = $('lab-events').scrollHeight;
+  const now = new Date();
+  const clock = now.toTimeString().slice(0, 8);
+  row.innerHTML = `<span class="ev-dot ${ok ? '' : 'bad'}"></span><span class="ev-time">${clock}</span><span class="ev-actor">${actor}</span><span class="ev-text">${text}</span>`;
+  row.dataset.search = `${actor} ${text}`.toLowerCase();
+  $('lab-events').prepend(row);
+  applyFilter();
 }
+function applyFilter() {
+  const q = ($('lab-search').value || '').trim().toLowerCase();
+  document.querySelectorAll('#lab-events .event').forEach(r => r.classList.toggle('hidden', !!q && !r.dataset.search.includes(q)));
+}
+$('lab-search').addEventListener('input', applyFilter);
 
 function drawSpark() {
   const svg = $('lab-spark');
   if (!latencies.length) { svg.innerHTML = ''; return; }
   const vals = latencies.slice(-12);
   const max = Math.max(...vals, 0.5);
-  const stepX = vals.length > 1 ? 116 / (vals.length - 1) : 0;
+  const stepX = vals.length > 1 ? 136 / (vals.length - 1) : 0;
   const pts = vals.map((v, i) => `${2 + i * stepX},${28 - (v / max) * 24}`);
   svg.innerHTML = `<polyline points="${pts.join(' ')}" fill="none" stroke="#35C6F5" stroke-width="2" stroke-linejoin="round"/>` +
     pts.map(p => `<circle cx="${p.split(',')[0]}" cy="${p.split(',')[1]}" r="2.2" fill="#35C6F5"/>`).join('');
@@ -137,7 +146,9 @@ function renderRun(d, rtt) {
   });
 
   const log = selected.log;
-  $('lab-log').innerHTML = `<b>${selected.name}</b><span class="muted"> — ${selected.note}</span>`;
+  $('lab-log').textContent = `Player log: ${selected.name}`;
+  $('lab-log-sub').textContent = selected.note;
+  $('lab-analysis').textContent = '● Analysis complete';
   $('lab-logstats').innerHTML = [['Moves', log.moves], ['Undos', log.undos], ['Restarts', log.restarts], ['Solved', log.solved ? 'yes' : 'no']]
     .map(([k, v]) => `<div class="mini-stat"><b>${v}</b><span>${k}</span></div>`).join('');
   const r = d.plan?.reading || {};
@@ -176,16 +187,21 @@ function renderRun(d, rtt) {
     buildBoard(d.level);
     $('lab-proof').textContent = d.proof ? `${d.proof.pushes} pushes · ${d.proof.moves.length} moves` : '';
   }
-  $('lab-match').textContent = d.on_target === undefined ? '—'
-    : `On target: ${d.on_target ? 'yes' : 'no'}${d.reward !== undefined ? ` · reward ${d.reward}` : ''}`;
+  $('lab-match').textContent = '—';
 
+  session.runs++;
+  session.drafts += n; session.proven += proven;
+  session.onTarget += d.on_target ? 1 : 0;
+  session.fallback += d.source === 'solver-generator' ? 1 : 0;
+  const avgLat = latencies.reduce((a, b) => a + b, 0) / latencies.length;
+  const runs = session.runs;
   const metrics = [
-    ['Solver pass rate', n ? `${Math.round(proven / n * 100)}%` : '—'],
-    ['Target difficulty', d.plan?.difficulty || '—'],
-    ['Latency', `${rtt.toFixed(2)}s`],
-    ['Fallback used', d.source === 'solver-generator' ? 'yes' : 'no'],
+    ['Solver pass rate', n ? `${Math.round(proven / n * 100)}%` : '—', `${Math.round(session.proven / Math.max(1, session.drafts) * 100)}% over ${runs} run${runs > 1 ? 's' : ''}`],
+    ['Target difficulty', d.plan?.difficulty || '—', `on target ${session.onTarget}/${runs}`],
+    ['Latency', `${rtt.toFixed(2)}s`, `avg ${avgLat.toFixed(2)}s`],
+    ['Fallback used', d.source === 'solver-generator' ? 'yes' : 'no', `${session.fallback}/${runs} runs`],
   ];
-  $('lab-metric-grid').innerHTML = metrics.map(([k, v]) => `<div class="metric"><div class="tk">${k}</div><div class="mv">${v}</div></div>`).join('');
+  $('lab-metric-grid').innerHTML = metrics.map(([k, v, sub]) => `<div class="metric"><div class="tk">${k}</div><div class="mv">${v}</div><div class="msub">${sub}</div></div>`).join('');
 }
 
 function renderChecks(d, check) {
@@ -197,10 +213,17 @@ function renderChecks(d, check) {
     const f = check.features;
     items.push([`Minimum pushes: ${f.pushes}`, true]);
     items.push([`Solution length: ${f.moves} moves`, true]);
-    items.push([`Ice slides in the proof: ${f.ice_slides}`, f.ice_slides > 0]);
+    items.push([`Ice slides in the proof: ${f.ice_slides}`, d.plan?.focus !== 'ice slides' || f.ice_slides > 0]);
     items.push([`Board size: ${f.size} · crates: ${f.boxes}`, true]);
   }
   if (d.on_target !== undefined) items.push(['Matches the plan (difficulty + skill)', d.on_target === true]);
+  if (check.features && d.plan) {
+    const f = check.features, [lo, hi] = BANDS[d.plan.difficulty] || [0, 99];
+    const diffOk = f.pushes >= lo && f.pushes <= hi;
+    const focus = d.plan.focus;
+    const focusOk = focus === 'ice slides' ? f.ice_slides > 0 : focus === 'pushing crates in the right order' ? f.boxes >= 2 : true;
+    $('lab-match').innerHTML = `Difficulty match: <b class="${diffOk ? 'yes' : 'no'}">${diffOk ? 'yes' : 'no'}</b> (${f.pushes} pushes, ${d.plan.difficulty} = ${lo}–${hi}) <span class="sep">|</span> Focus match: <b class="${focusOk ? 'yes' : 'no'}">${focusOk ? 'yes' : 'no'}</b>`;
+  }
   $('lab-checks').innerHTML = items.map(([text, ok]) => `<li class="${ok ? 'ok' : 'bad'}"><span>${ok ? '✓' : '✗'} ${text}</span><span>${ok ? 'Passed' : 'Failed'}</span></li>`).join('');
   $('lab-solver-tag').textContent = check.status === 'solved' ? 'Verified' : 'Not proven';
   $('lab-solvable').classList.toggle('hidden', check.status !== 'solved');
@@ -211,7 +234,7 @@ async function run() {
   running = true;
   $('run-lab').disabled = true;
   $('run-lab').textContent = 'Running…';
-  $('lab-events').innerHTML = '';
+  if ($('lab-events').querySelector('.small-note')) $('lab-events').innerHTML = '';
   $('lab-checks').innerHTML = '';
   $('lab-solvable').classList.add('hidden');
   lastData = null;
@@ -220,8 +243,7 @@ async function run() {
   $('lab-run-no').textContent = `#${pad(runNo, 4)}`;
   $('lab-online').textContent = 'Running';
   $('lab-dot').className = 'dot running';
-  event(`sending the "${selected.name}" player log to /api/level`);
-  event('server: read player → draft 8 levels → prove each → pick best fit');
+  event('Client', `run #${pad(runNo, 4)}: sent the "${selected.name}" player log to /api/level`);
   try {
     const res = await fetch('/api/level', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({log: selected.log})});
     const rtt = (performance.now() - t0) / 1000;
@@ -231,20 +253,31 @@ async function run() {
     drawSpark();
     lastRunAt = Date.now();
     updateLastRun();
-    event(`engine responded in ${rtt.toFixed(2)}s — ${d.tally?.solvable ?? 0}/${d.candidates ?? 0} drafts proven solvable`);
+    const r = d.plan?.reading || {};
+    if ('frustrated' in r) event('Reader', `frustrated ${pct(r.frustrated)}%, quit ${pct(r.about_to_quit)}%, trouble: ${r.trouble}`);
+    event('Planner', `next: ${d.plan?.difficulty} · ${d.plan?.focus}`);
+    if (d.drafts) {
+      event('Generator', `${d.candidates} drafts written in parallel`);
+      const t = d.tally || {};
+      const bad = Object.entries(t).filter(([k]) => k !== 'solvable').map(([k, v]) => `${v} ${k}`).join(', ');
+      event('Solver', `${t.solvable || 0}/${d.candidates} proven solvable${bad ? `; rejected: ${bad}` : ''}`, (t.solvable || 0) > 0);
+      event('Ranker', `selected the best-fit proven draft (reward ${d.reward ?? '—'})`);
+    } else {
+      event('Fallback', 'level from the solver-backed generator', false);
+    }
+    event('Client', `response in ${rtt.toFixed(2)}s`);
     renderRun(d, rtt);
     if (d.level) {
-      event('re-checking the selected level with /api/check');
+
       const cr = await fetch('/api/check', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({level: d.level})});
       const check = await cr.json();
       renderChecks(d, check);
-      event(`verified: ${check.status}, ${check.features?.pushes ?? '?'} pushes, ${check.features?.ice_slides ?? 0} ice slides`);
+      event('Verifier', `/api/check re-proved it: ${check.status}, ${check.features?.pushes ?? '?'} pushes, ${check.features?.ice_slides ?? 0} ice slides`, check.status === 'solved');
     }
-    event(`done — level ${d.on_target ? 'matches' : 'does not match'} the plan`);
     $('lab-online').textContent = 'Online';
     $('lab-dot').className = 'dot online';
   } catch (e) {
-    event(`error: ${e.message}`);
+    event('Client', `error: ${e.message}`, false);
     $('lab-checks').innerHTML = `<li class="bad"><span>✗ ${e.message}</span></li>`;
     $('lab-online').textContent = 'Error';
     $('lab-dot').className = 'dot error';
@@ -266,6 +299,23 @@ function drawPresets() {
     box.appendChild(b);
   }
 }
+async function health() {
+  const chip = $('engine-chip');
+  try {
+    const r = await fetch('/api/check', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({level: ['#####', '#PBo#', '#####']})});
+    const j = await r.json();
+    const ok = r.ok && j.status === 'solved';
+    chip.className = `engine-chip ${ok ? 'on' : 'off'}`;
+    chip.innerHTML = `<span class="dot"></span>${ok ? 'Engine online' : 'Engine offline'}`;
+    $('lab-online').textContent = ok ? 'Online' : 'Offline';
+    $('lab-dot').className = `dot ${ok ? 'online' : 'error'}`;
+  } catch {
+    chip.className = 'engine-chip off';
+    chip.innerHTML = '<span class="dot"></span>Engine offline';
+    $('lab-online').textContent = 'Offline';
+  }
+}
+health();
 $('run-lab').onclick = run;
 $('lab-replay').onclick = replay;
 drawPresets();

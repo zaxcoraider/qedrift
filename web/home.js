@@ -11,14 +11,15 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function route() {
   const ice = location.hash === '#/ice';
   const lab = location.hash === '#/lab';
-  $('home').classList.toggle('hidden', ice || lab);
+  $('home').classList.toggle('hidden', ice);
   $('game').classList.toggle('hidden', !ice);
-  $('lab').classList.toggle('hidden', !lab);
-  if (ice || lab) window.scrollTo(0, 0);
-  if (ice) startIce();
+  $('nav-home').classList.toggle('active', !ice && !lab);
+  $('nav-lab').classList.toggle('active', lab);
+  $('nav-play').classList.toggle('active', ice);
+  if (ice) { window.scrollTo(0, 0); startIce(); }
+  else if (lab) requestAnimationFrame(() => $('dash').scrollIntoView({behavior: reduced ? 'auto' : 'smooth'}));
 }
 addEventListener('hashchange', route);
-$('hero-play').onclick = () => { location.hash = '#/ice'; };
 document.querySelectorAll('[data-game="ice"]').forEach(el => el.onclick = () => { location.hash = '#/ice'; });
 route();
 
