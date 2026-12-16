@@ -501,6 +501,15 @@ body { background: #050B14; }
 @keyframes panel-flash { 0%, 30% { box-shadow: 0 0 0 2px #35C6F5, 0 0 28px #35C6F566; } 100% { box-shadow: 0 0 0 0 #35C6F500; } }
 @media (prefers-reduced-motion: reduce) { .flash { animation: none; outline: 2px solid #35C6F5; } }
 .solvable-badge.hidden { display: none; }
-.lab-nav { position: sticky; top: 16px; }
-@media (max-width: 860px) { .lab-nav { position: static; } }
 .dash .lab-shell { overflow: clip; }
+
+/* whole sidebar sticks as one block, so links never slide over the art or footer */
+.lab-side { display: block; }
+.side-inner { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 18px; max-height: calc(100vh - 32px); overflow-y: auto; scrollbar-width: none; }
+.side-inner::-webkit-scrollbar { display: none; }
+.side-inner .lab-side-foot { margin-top: 4px; }
+@media (max-width: 860px) {
+  .lab-side { display: block; }
+  .side-inner { position: static; max-height: none; flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .side-inner .lab-side-art, .side-inner .lab-side-foot { display: none; }
+}
