@@ -319,3 +319,19 @@ health();
 $('run-lab').onclick = run;
 $('lab-replay').onclick = replay;
 drawPresets();
+
+// ---------- sidebar: highlight the item, scroll to its panel, flash it ----------
+document.querySelectorAll('.lab-nav a[href^="#"]').forEach(a => {
+  const id = a.getAttribute('href').slice(1);
+  if (id.startsWith('/')) return;              // route links like #/ice keep default behaviour
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const target = document.getElementById(id);
+    if (!target) return;
+    document.querySelectorAll('.lab-nav a').forEach(x => x.classList.toggle('active', x === a));
+    const y = target.getBoundingClientRect().top + scrollY - 24;
+    window.scrollTo({top: y, behavior: reduced ? 'auto' : 'smooth'});
+    target.classList.remove('flash'); void target.offsetWidth; target.classList.add('flash');
+    if (id === 'lab-generate') $('run-lab').focus({preventScroll: true});
+  });
+});

@@ -497,3 +497,10 @@ body { background: #050B14; }
 .lab-panels h3 { flex-wrap: wrap; row-gap: 6px; }
 .lab-panels .tag-ok { white-space: nowrap; }
 .lab-bottom { align-items: start; }
+.flash { animation: panel-flash 1.4s ease-out; }
+@keyframes panel-flash { 0%, 30% { box-shadow: 0 0 0 2px #35C6F5, 0 0 28px #35C6F566; } 100% { box-shadow: 0 0 0 0 #35C6F500; } }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; outline: 2px solid #35C6F5; } }
+.solvable-badge.hidden { display: none; }
+.lab-nav { position: sticky; top: 16px; }
+@media (max-width: 860px) { .lab-nav { position: static; } }
+.dash .lab-shell { overflow: clip; }
