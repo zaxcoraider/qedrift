@@ -538,3 +538,96 @@ body { background: #050B14; }
 .m-drafts li.fail { opacity: .55; }
 .m-drafts li.chosen .m-dt { color: #7FE0FF; }
 .m-dm { color: #6C8CA8; text-align: right; white-space: nowrap; }
+
+/* ---------- animated hero scene ---------- */
+.hero-scene { position: absolute; top: 0; right: 0; bottom: 0; width: min(64%, 1100px); overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%); mask-image: linear-gradient(90deg, transparent 0%, #000 18%); }
+.peaks { position: absolute; inset: auto 0 0 0; width: 100%; height: 75%; }
+.snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.iso-stage { position: absolute; left: 44%; top: 42%; width: 0; height: 0; perspective: 1800px; }
+.iso-board { --c: 46px; position: absolute; width: calc(var(--w) * var(--c)); height: calc(var(--hgt) * var(--c));
+  left: calc(var(--w) * var(--c) / -2); top: calc(var(--hgt) * var(--c) / -2);
+  transform-style: preserve-3d; transform: rotateX(56deg) rotateZ(-38deg); }
+.iso-board > * { position: absolute; left: 0; top: 0; width: var(--c); height: var(--c); transform-style: preserve-3d; }
+
+/* floor, ice, ring */
+.tile3 { background: linear-gradient(135deg, #1A2B3D, #111F2E); box-shadow: inset 0 0 0 1px #0A1520, inset 1px 1px 0 #2A405588; }
+.tile3.ice { background: linear-gradient(135deg, #CFF1FF 0%, #6FD0F2 45%, #2E9FD3 100%); box-shadow: inset 0 0 0 1px #E6F8FF99, 0 0 14px #6FD0F255; }
+.tile3.ice::after { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, transparent 45%, #ffffffaa 47%, transparent 49%), linear-gradient(60deg, transparent 62%, #ffffff66 63.5%, transparent 65%); }
+.tile3.ring::after { content: ""; position: absolute; inset: 18%; border: 3px solid #5FE3FF; border-radius: 5px;
+  box-shadow: 0 0 16px #5FE3FF, inset 0 0 12px #5FE3FF88; background: #5FE3FF22; animation: ring-pulse 2.4s ease-in-out infinite; }
+@keyframes ring-pulse { 50% { box-shadow: 0 0 26px #5FE3FF, inset 0 0 18px #5FE3FFAA; } }
+
+/* cubes: five faces around a cell, height --h */
+.cube .f { position: absolute; display: block; }
+.cube .t { inset: 0; transform: translateZ(var(--h)); }
+.cube .s { left: 0; top: 100%; width: 100%; height: var(--h); transform-origin: top; transform: rotateX(90deg); }
+.cube .n { left: 0; bottom: 100%; width: 100%; height: var(--h); transform-origin: bottom; transform: rotateX(-90deg); }
+.cube .e { top: 0; left: 100%; width: var(--h); height: 100%; transform-origin: left; transform: rotateY(-90deg); }
+.cube .w { top: 0; right: 100%; width: var(--h); height: 100%; transform-origin: right; transform: rotateY(90deg); }
+
+.cube.wall .t { background: linear-gradient(135deg, #D6F1FF 0%, #8CCDEB 40%, #4D9AC6 100%); box-shadow: inset 0 0 0 1px #F0FBFF99, inset 0 0 10px #ffffff55, 0 0 10px #4FC8F566; }
+.cube.wall .t::after { content: ""; position: absolute; inset: 0; background: linear-gradient(125deg, transparent 40%, #ffffff99 42%, transparent 44%), linear-gradient(35deg, transparent 66%, #ffffff55 67.5%, transparent 69%); }
+.cube.wall .s, .cube.wall .n { background: linear-gradient(180deg, #5FA6CF, #1F4E72); box-shadow: inset 0 0 0 1px #BDE7FF55, inset 0 -6px 12px #0A243A88; }
+.cube.wall .e, .cube.wall .w { background: linear-gradient(90deg, #3F86B5, #173F5E); box-shadow: inset 0 0 0 1px #BDE7FF44, inset -6px 0 12px #0A243A88; }
+
+.cube.crate { width: calc(var(--c) * .8); height: calc(var(--c) * .8); margin: calc(var(--c) * .1); transition: transform .28s ease-out; }
+.cube.crate.sliding { transition: transform .5s cubic-bezier(.2, .75, .2, 1); }
+.cube.crate .t { background: linear-gradient(135deg, #F7B07A, #D9773F); box-shadow: inset 0 0 0 2px #9A4A1F, inset 0 0 0 5px #F7B07A; }
+.cube.crate .t::after { content: ""; position: absolute; inset: 14%; background: linear-gradient(45deg, transparent 46%, #9A4A1F 47%, #9A4A1F 53%, transparent 54%), linear-gradient(-45deg, transparent 46%, #9A4A1F 47%, #9A4A1F 53%, transparent 54%); opacity: .7; }
+.cube.crate .s, .cube.crate .n { background: linear-gradient(180deg, #D9773F, #8E4019); box-shadow: inset 0 0 0 2px #7A3613; }
+.cube.crate .e, .cube.crate .w { background: linear-gradient(90deg, #C2652F, #7A3613); box-shadow: inset 0 0 0 2px #6A2E10; }
+.cube.crate.ok .t { background: linear-gradient(135deg, #B8FFE0, #5FE3B0); box-shadow: inset 0 0 0 2px #1F8A5E, inset 0 0 0 5px #B8FFE0, 0 0 22px #5FE3B0; }
+.cube.crate.ok .s, .cube.crate.ok .n, .cube.crate.ok .e, .cube.crate.ok .w { background: linear-gradient(180deg, #5FE3B0, #1F8A5E); }
+
+/* the player: a little snow figure that always faces the camera */
+.hero-pawn { transition: transform .26s ease-out; }
+.hero-pawn .pawn { position: absolute; left: 50%; top: 50%; width: calc(var(--c) * .62); height: calc(var(--c) * .9);
+  transform-origin: 50% 100%; transform: translate(-50%, -100%) rotateZ(38deg) rotateX(-56deg); }
+.hero-pawn .head { position: absolute; left: 22%; top: 0; width: 56%; height: 44%; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #D9EEFA 60%, #A9CDE4); box-shadow: 0 0 14px #BFE9FF; }
+.hero-pawn .body { position: absolute; left: 12%; bottom: 0; width: 76%; height: 58%; border-radius: 45% 45% 30% 30%;
+  background: radial-gradient(circle at 40% 30%, #fff, #CFE6F5 60%, #93BAD3); }
+.hero-pawn .shadow { position: absolute; left: 20%; top: 20%; width: 60%; height: 60%; border-radius: 50%; background: radial-gradient(#00000088, transparent 70%); }
+
+/* rise in / sink out */
+/* movement on the 3D groups, fading only on leaf faces (opacity on a 3D group flattens it) */
+.iso-board.rise > * { animation: rise .7s cubic-bezier(.2, .8, .2, 1) both; animation-delay: var(--d, 0ms); }
+.iso-board.sink > * { animation: sink .7s ease-in both; animation-delay: var(--d, 0ms); }
+.iso-board.rise > .tile3, .iso-board.rise .cube .f, .iso-board.rise .hero-pawn .pawn, .iso-board.rise .hero-pawn .shadow { animation: fade-in .7s ease-out both; animation-delay: var(--d, 0ms); }
+.iso-board.sink > .tile3, .iso-board.sink .cube .f, .iso-board.sink .hero-pawn .pawn, .iso-board.sink .hero-pawn .shadow { animation: fade-out .7s ease-in both; animation-delay: var(--d, 0ms); }
+.iso-board.static > *, .iso-board.static .f, .iso-board.static .pawn { animation: none; }
+@keyframes rise { from { translate: 0 0 -120px; } to { translate: 0 0 0; } }
+@keyframes sink { to { translate: 0 0 -140px; } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+
+/* engine panel */
+.engine-hud { position: absolute; right: 4%; bottom: 9%; width: 300px; background: #08162Acc; border: 1px solid #1F4A6C;
+  border-radius: 14px; padding: 12px 14px; backdrop-filter: blur(8px); box-shadow: 0 20px 40px -20px #000, 0 0 30px -10px #35C6F555; font-size: 12px; }
+.engine-hud.done { border-color: #35C6F5; }
+.hud-head { display: flex; align-items: center; gap: 8px; font: 600 13px/1.2 Sora, var(--body); color: #EAF4FB; margin-bottom: 8px; }
+.hud-dot { width: 8px; height: 8px; border-radius: 50%; background: #3C5266; }
+.hud-dot.busy { background: #F5B14C; box-shadow: 0 0 8px #F5B14C; animation: blink .6s infinite alternate; }
+.hud-dot.ok { background: #3ED598; box-shadow: 0 0 8px #3ED598; }
+@keyframes blink { to { opacity: .35; } }
+.hud-steps { list-style: none; margin: 0; padding: 0; }
+.hud-steps li { display: grid; grid-template-columns: 46px 1fr; gap: 8px; padding: 4px 0; color: #4E6A82; transition: color .3s; }
+.hud-steps li.on { color: #C7DCEC; }
+.hud-steps li.on .k { color: #35C6F5; }
+.hud-steps .k { font-weight: 600; }
+.hud-drafts { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.dr { width: 14px; height: 14px; border-radius: 3px; background: #35C6F5; box-shadow: 0 0 6px #35C6F588; animation: pop .25s ease-out; }
+.dr.judged.ok { background: #3ED598; box-shadow: 0 0 6px #3ED598; }
+.dr.judged.bad { background: #F0896E; box-shadow: none; opacity: .7; }
+@keyframes pop { from { transform: scale(0); } }
+.hud-foot { color: #4E6A82; font-size: 10.5px; margin-top: 8px; }
+
+@media (max-width: 1100px) {
+  .hero-scene { width: 100%; opacity: .5; -webkit-mask-image: none; mask-image: none; }
+  .engine-hud { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .iso-board.rise > *, .iso-board.sink > *, .iso-board .f, .iso-board .pawn { animation: none; }
+  .tile3.ring::after, .hud-dot.busy { animation: none; }
+}

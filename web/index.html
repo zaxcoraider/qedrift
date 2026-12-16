@@ -24,7 +24,30 @@
 
 <main id="home" class="view home">
   <section class="hero2">
-    <div class="hero2-art" aria-hidden="true"></div>
+    <div class="hero-scene" aria-hidden="true">
+      <svg class="peaks" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice">
+        <defs>
+          <linearGradient id="pk1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A5578"/><stop offset="1" stop-color="#0A1A2B"/></linearGradient>
+          <linearGradient id="pk2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1C3D5A"/><stop offset="1" stop-color="#081422"/></linearGradient>
+          <linearGradient id="snowcap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D8F0FF" stop-opacity=".85"/><stop offset="1" stop-color="#D8F0FF" stop-opacity="0"/></linearGradient>
+        </defs>
+        <path d="M0 420 L120 300 L190 350 L300 200 L380 290 L470 170 L560 280 L650 210 L760 320 L860 180 L960 300 L1060 230 L1200 330 L1200 600 L0 600Z" fill="url(#pk1)" opacity=".55"/>
+        <path d="M300 200 L335 245 L318 240 L300 260 L282 238 L265 248Z M470 170 L505 215 L488 210 L470 232 L452 208 L436 220Z M860 180 L895 225 L878 220 L860 242 L842 218 L826 230Z" fill="url(#snowcap)"/>
+        <path d="M0 520 L160 400 L260 470 L400 360 L520 460 L640 390 L780 480 L920 380 L1060 470 L1200 420 L1200 600 L0 600Z" fill="url(#pk2)"/>
+      </svg>
+      <canvas class="snow" id="snow"></canvas>
+      <div class="iso-stage"><div class="iso-board" id="iso"></div></div>
+      <div class="engine-hud" id="hud">
+        <div class="hud-head"><span class="hud-dot" id="hud-dot"></span><span id="hud-title">Engine idle</span></div>
+        <ol class="hud-steps" id="hud-steps">
+          <li data-k="read"><span class="k">Read</span><span class="v" id="hud-read">—</span></li>
+          <li data-k="draft"><span class="k">Draft</span><span class="v"><span class="hud-drafts" id="hud-drafts"></span></span></li>
+          <li data-k="prove"><span class="k">Prove</span><span class="v" id="hud-prove">—</span></li>
+          <li data-k="pick"><span class="k">Pick</span><span class="v" id="hud-pick">—</span></li>
+        </ol>
+        <div class="hud-foot">Replay of real engine passes · proofs from the solver</div>
+      </div>
+    </div>
     <div class="hero2-copy">
       <h1 class="hero2-title">Smarter puzzles.<span>Deeper challenge.</span></h1>
       <p class="hero2-lede">Qedrift is an AI-powered puzzle engine that reads how you play, proves every level is solvable, and builds the next ice-pushing challenge for you.</p>
@@ -291,5 +314,6 @@
 <script type="module" src="home.js"></script>
 <script type="module" src="lab.js"></script>
 <script type="module" src="math.js"></script>
+<script type="module" src="hero3d.js"></script>
 </body>
 </html>
