@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import os
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
@@ -16,9 +17,11 @@ from .generate import label
 from .level import LevelError, parse, render
 from .prompting import SYSTEM, extract_level, request_text
 from .reader import Plan, PlayLog, plan_next
+from .reward import score
 from .solver import solve
 
-DESIGNER = "accounts/zax/models/qedrift-pilot-1"
+# Best measured model so far (see README results). Override with QD_DESIGNER.
+DESIGNER = os.environ.get("QD_DESIGNER", "accounts/zax/models/glm-starter-sl-qedrift-sft-v1")
 TARGET_PUSHES = {"easy": (2, 3), "medium": (4, 7), "hard": (8, 14)}
 BOXES = {"easy": 1, "medium": 2, "hard": 2}
 SIZE = {"easy": 7, "medium": 8, "hard": 9}
@@ -74,11 +77,17 @@ def make_level(plan: Plan, n: int = 8, model: str = DESIGNER, extra: dict | None
            "seconds": round(time.perf_counter() - t, 2)}
     if not good:
         return {**out, "level": None}
-    best = min(good, key=lambda c: (_distance(c, plan.difficulty), -c.pushes))
+    # Pick the proven draft that best fits the plan: reward = difficulty band +
+    # requested skill + not trivial (same score the training uses).
+    def rank(c: Candidate):
+        r, _ = score("```\n" + "\n".join(c.rows) + "\n```", plan.difficulty, plan.focus)
+        return (-r, _distance(c, plan.difficulty), -c.pushes)
+    best = min(good, key=rank)
+    best_reward, _ = score("```\n" + "\n".join(best.rows) + "\n```", plan.difficulty, plan.focus)
     lv = parse(best.rows)
     feats = label(lv, solve(lv, limit=60_000))
     return {**out, "level": best.rows, "proof": {"moves": best.moves, "pushes": best.pushes},
-            "features": feats, "on_target": _distance(best, plan.difficulty) == 0}
+            "features": feats, "reward": best_reward, "on_target": best_reward >= 0.999}
 
 
 def next_level(log: PlayLog, n: int = 8, **kw) -> dict:

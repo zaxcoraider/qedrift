@@ -115,12 +115,15 @@ Same 50 requests, every answer checked by the solver:
 | GLM 5.3 Flash (base, thinking) | 54% | 18% | 0.46 | 8.2 s | ~1,260 |
 | Pilot fine-tune (200 examples) | 30% | 4% | 0.27 | 2.5 s | ~32 |
 | SFT v1 (2,400 examples) | **62%** | 14% | 0.52 | 4.0 s (median 1.0 s) | ~32 |
-| RL with solver reward | *next* | | | | |
+| SFT v2 (+388 solver-filtered examples) | 56% | 14% | 0.49 | 1.0 s | ~33 |
+| **Engine loop (SFT v1, 8 drafts → solver → pick best fit)** | **100%** | **88%** | **0.98** | **3.2 s** | ~260 |
 
-*On target* = solvable + difficulty inside the requested band + uses the requested skill + not trivial (reward 1.0). SFT v1 is the best model so far at making solvable levels (62%, beating the base model) and is 10× faster, but it still does not steer difficulty and skill well enough — that is the job of the RL step.
+*On target* = solvable + difficulty inside the requested band + uses the requested skill + not trivial (reward 1.0).
+
+How to read this: a single draw from any model is still weak at aiming (14–18% on target). The product does not use a single draw — it asks for 8 drafts in parallel, the solver throws away the broken and unsolvable ones, and the engine picks the proven draft that best fits the plan. That loop is what reaches **100% solvable / 88% on target** on the same 50 requests, against 20% for the random generator. SFT v1 remains the default designer model (`QD_DESIGNER` overrides it); SFT v2 (trained with rejection-sampled on-target levels) did not beat v1, so v1 stays. Free-tier RL was attempted and stalled on the shared pool (constant 500/429); the rejection-sampling data was the working alternative.
 
 With 8 drafts per request the engine still returns a proven level every time (and falls back to the solver-backed generator if all 8 fail).
-The pilot is honest evidence of the problem: copying examples teaches the *look* of a level, not whether it can be solved — which is why the RL step uses the solver as the reward.
+The pilot is honest evidence of the problem: copying examples teaches the *look* of a level, not whether it can be solved — which is why the engine's selection and the training reward both use the solver as the judge.
 
 ## Built with
 
