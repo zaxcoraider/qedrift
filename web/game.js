@@ -123,8 +123,8 @@ function showPanel(d) {
   $('proofbox').innerHTML = `<span class="chip good">✓ solvable</span> in ${d.proof.pushes} pushes, ${d.proof.moves.length} moves.<div class="muted" style="margin-top:6px">${src}</div>`;
 }
 
-const COLORS = {'#': '#2a3a4a', '.': '#1a2a38', '~': '#9fd8f0', 'o': '#ffb547', 'P': '#f4f7fa', '+': '#f4f7fa', 'p': '#f4f7fa',
-                'B': '#d9824b', '*': '#6fd39a', 'b': '#d9824b', ' ': '#1a2a38'};
+const COLORS = {'#': '#35566f', '.': '#0f2233', '~': '#5ccbef', 'o': '#f2b24b', 'P': '#eaf4fb', '+': '#eaf4fb', 'p': '#eaf4fb',
+                'B': '#de8a56', '*': '#7fddaa', 'b': '#de8a56', ' ': '#0f2233'};
 const LABEL = {solvable: '✓ solvable', unsolvable: '✗ unsolvable', invalid: '✗ broken', no_level: '✗ no level',
                too_hard_to_check: '? too big', api_error: '✗ error'};
 function thumb(rows) {
@@ -199,14 +199,11 @@ async function showProof() {
 // ---------- input ----------
 const KEYS = {ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', w: 'u', s: 'd', a: 'l', d: 'r'};
 addEventListener('keydown', e => {
+  if ($('game').classList.contains('hidden')) return;   // not on the game screen
   if (KEYS[e.key]) { e.preventDefault(); move(KEYS[e.key]); }
   else if (e.key === 'z' || e.key === 'Z') undo();
   else if (e.key === 'r' || e.key === 'R') restart();
 });
-document.querySelectorAll('.pad button').forEach(b => b.onclick = () => move(b.dataset.d));
-$('undo').onclick = undo; $('restart').onclick = restart;
-$('skip').onclick = () => finish(false);
-$('proof').onclick = showProof;
 let touch;
 board.addEventListener('touchstart', e => { touch = e.touches[0]; }, {passive: true});
 board.addEventListener('touchend', e => {
@@ -214,6 +211,15 @@ board.addEventListener('touchend', e => {
   if (Math.max(Math.abs(dx), Math.abs(dy)) > 24) move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u'));
 });
 
-if (!localStorage.getItem('qd-intro')) $('intro').classList.remove('hidden');
-$('start').onclick = () => { localStorage.setItem('qd-intro', '1'); $('intro').classList.add('hidden'); };
-fetchLevel({}).then(load).catch(e => { board.textContent = `Could not load: ${e.message}`; });
+let started = false;
+export function startIce() {
+  if (started) return;
+  started = true;
+  document.querySelectorAll('.pad button').forEach(b => b.onclick = () => move(b.dataset.d));
+  $('undo').onclick = undo; $('restart').onclick = restart;
+  $('skip').onclick = () => finish(false);
+  $('proof').onclick = showProof;
+  if (!localStorage.getItem('qd-intro')) $('intro').classList.remove('hidden');
+  $('start').onclick = () => { localStorage.setItem('qd-intro', '1'); $('intro').classList.add('hidden'); };
+  fetchLevel({}).then(load).catch(e => { board.textContent = `Could not load: ${e.message}`; });
+}

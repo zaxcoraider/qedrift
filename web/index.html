@@ -3,47 +3,113 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Qedrift</title>
+<title>Qedrift — puzzle levels proven before you play</title>
+<meta name="description" content="Qedrift is a level engine for puzzle games: a trained model drafts levels, a solver proves each one, and the next level fits how you just played.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <div class="brand"><span class="mark">∎</span> Qedrift</div>
-  <div class="tag">Levels made for you. Proven solvable before you play.</div>
+
+<header class="top">
+  <a class="brand" href="#/" aria-label="Qedrift home"><span class="mark" aria-hidden="true"></span> Qedrift</a>
+  <nav class="nav">
+    <a href="#/">Games</a>
+    <a href="#how">How it works</a>
+    <a href="https://github.com/zaxcoraider/qedrift" target="_blank" rel="noopener">GitHub</a>
+  </nav>
 </header>
 
-<main>
-  <section class="play">
-    <div class="hud">
-      <span id="lvl">Level 1</span>
-      <span id="diff" class="pill">easy</span>
-      <span id="moves">0 moves</span>
-      <span id="par"></span>
+<main id="home" class="view">
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>Levels made for you.<br>Proven before you play.</h1>
+      <p class="lede">Qedrift is a level engine for puzzle games. A trained model drafts eight levels, a solver proves each one, and the next level fits how you just played.</p>
+      <div class="actions">
+        <button class="btn primary" id="hero-play">Play Ice Push</button>
+        <a class="btn ghost" href="#how">See the loop</a>
+      </div>
+      <p class="evidence">On 50 test requests the engine returned <b>100% solvable</b> levels and hit the requested difficulty and skill <b>88%</b> of the time. The proof ships with every level.</p>
     </div>
-    <div id="board" class="board" aria-label="puzzle board"></div>
-    <div class="controls">
-      <button id="undo" title="Undo (Z)">↶ Undo</button>
-      <button id="restart" title="Restart (R)">⟲ Restart</button>
-      <button id="skip" title="Too hard? Skip">Skip</button>
-      <button id="proof" title="Watch the solver's proof">Show proof</button>
+    <div class="hero-board">
+      <div class="mini-head">
+        <span class="seal" id="mini-seal">✓ proven solvable</span>
+        <span class="mini-meta" id="mini-meta">4 pushes · 9 moves</span>
+      </div>
+      <div id="mini" class="board mini" role="img" aria-label="A solver-proven ice puzzle level playing its own solution"></div>
+      <div class="mini-foot">
+        <button class="btn tiny" id="mini-replay">Replay the proof</button>
+        <span class="mini-note">This is a real level. The moves are the solver's proof.</span>
+      </div>
     </div>
-    <div class="pad">
-      <button data-d="u">▲</button>
-      <div><button data-d="l">◀</button><button data-d="d">▼</button><button data-d="r">▶</button></div>
-    </div>
-    <p class="help">Arrows or WASD to move. Push every crate onto a ring. Crates <b>slide on ice</b> until something stops them. You don't.</p>
   </section>
 
-  <aside class="panel">
-    <h2>What the engine saw</h2>
-    <div id="reading" class="reading muted">Play a level. Rune reads how it went.</div>
-    <h2>Why this level</h2>
-    <div id="why" class="muted">Your first level is a warm-up.</div>
-    <h2>Proof</h2>
-    <div id="proofbox" class="muted">—</div>
-    <h2 id="drafts-h" class="hidden">Drafts the solver checked</h2>
-    <div id="drafts" class="drafts"></div>
-  </aside>
+  <section class="games" id="games">
+    <h2>Games</h2>
+    <button class="game-row" data-game="ice">
+      <span class="g-name">Ice Push <span class="chip">trained model</span></span>
+      <span class="g-desc">Box-pushing on ice. Crates slide until something stops them. The next level is designed from how you played the last one.</span>
+      <span class="g-play">Play</span>
+    </button>
+    <div class="game-row soon" aria-disabled="true">
+      <span class="g-name">Quick Math <span class="chip dim">next</span></span>
+      <span class="g-desc">Short arithmetic rounds aimed at the skill you're practising. Same engine, a different checker.</span>
+      <span class="g-play">Soon</span>
+    </div>
+  </section>
+
+  <section class="how" id="how">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><b>Play a level.</b> Your log — undos, restarts, pauses, crates that slid on ice — is recorded.</li>
+      <li><b>The reader reads you.</b> Rune turns the log into probabilities: frustrated, about to quit, and what you're stuck on.</li>
+      <li><b>The engine picks your next level.</b> Eight drafts in parallel, the solver proves each one, and the best fit for your plan wins. The solution comes with it.</li>
+    </ol>
+    <p class="api-line">Building a puzzle game with a checker? One endpoint returns the next proven level: <code>POST /api/level</code> — and <code>POST /api/check</code> tests levels you already have.</p>
+  </section>
+
+  <footer class="foot">Built with Fireworks AI: trained GLM 5.3 Flash with the solver as teacher, Rune for reading players. <a href="https://github.com/zaxcoraider/qedrift" target="_blank" rel="noopener">Source on GitHub</a></footer>
+</main>
+
+<main id="game" class="view hidden">
+  <div class="game-top">
+    <a class="back" href="#/">← Games</a>
+    <span class="g-title">Ice Push</span>
+  </div>
+  <div class="play-layout">
+    <section class="play">
+      <div class="hud">
+        <span id="lvl">Level 1</span>
+        <span id="diff" class="pill">easy</span>
+        <span id="moves">0 moves</span>
+        <span id="par"></span>
+      </div>
+      <div id="board" class="board" aria-label="puzzle board"></div>
+      <div class="controls">
+        <button id="undo" class="btn" title="Undo (Z)">↶ Undo <kbd>Z</kbd></button>
+        <button id="restart" class="btn" title="Restart (R)">⟲ Restart <kbd>R</kbd></button>
+        <button id="skip" class="btn" title="Too hard? Skip">Skip</button>
+        <button id="proof" class="btn" title="Watch the solver's proof">Show proof</button>
+      </div>
+      <div class="pad">
+        <button data-d="u" aria-label="move up">▲</button>
+        <div><button data-d="l" aria-label="move left">◀</button><button data-d="d" aria-label="move down">▼</button><button data-d="r" aria-label="move right">▶</button></div>
+      </div>
+      <p class="help">Arrows or WASD to move. Push every crate onto a ring. Crates <b>slide on ice</b> until something stops them. You don't.</p>
+    </section>
+
+    <aside class="panel">
+      <h2>What the engine saw</h2>
+      <div id="reading" class="reading muted">Play a level. Rune reads how it went.</div>
+      <h2>Why this level</h2>
+      <div id="why" class="muted">Your first level is a warm-up.</div>
+      <h2>Proof</h2>
+      <div id="proofbox" class="muted">—</div>
+      <h2 id="drafts-h" class="hidden">Drafts the solver checked</h2>
+      <div id="drafts" class="drafts"></div>
+    </aside>
+  </div>
 </main>
 
 <div id="intro" class="overlay hidden">
@@ -55,7 +121,7 @@
       <li>Every level is checked by a solver first, so it <b>can</b> be solved. Stuck? Undo, restart or skip.</li>
     </ol>
     <p class="muted">The next level is designed for you, from how you just played.</p>
-    <button id="start" class="primary">Start</button>
+    <button id="start" class="btn primary">Start</button>
     <div class="muted keys">Arrows / WASD · Z undo · R restart · swipe on phones</div>
   </div>
 </div>
@@ -68,6 +134,6 @@
   </div>
 </div>
 
-<script type="module" src="game.js"></script>
+<script type="module" src="home.js"></script>
 </body>
 </html>
