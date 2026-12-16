@@ -184,6 +184,26 @@
       </button>
     </div>
 
+    <button class="game-row" data-game="lights">
+        <span class="g-name">Lights Out <span class="chip">same engine</span></span>
+        <span class="g-desc">Tap a light and it flips with its neighbours. Turn them all off. A checker finds the fewest taps before you play.</span>
+        <span class="g-play">Play</span>
+      </button>
+      <button class="game-row" data-game="sudoku">
+        <span class="g-name">Mini Sudoku 4×4 <span class="chip">same engine</span></span>
+        <span class="g-desc">Fill the 4×4 grid so every row, column and box has 1–4. The checker proves there is exactly one solution.</span>
+        <span class="g-play">Play</span>
+      </button>
+      <button class="game-row" data-game="maze">
+        <span class="g-name">Ice Slide Maze <span class="chip">same engine</span></span>
+        <span class="g-desc">Slide across the ice until a wall stops you. Land on the exit. The checker finds the fewest-slide route.</span>
+        <span class="g-play">Play</span>
+      </button>
+      <button class="game-row" data-game="ladder">
+        <span class="g-name">Word Ladders <span class="chip dim">beta</span></span>
+        <span class="g-desc">Change one letter at a time to turn the start word into the end word. Every step must be a real 4-letter word.</span>
+        <span class="g-play">Play</span>
+      </button>
     <div class="how-grid" id="how">
       <div class="how">
         <h2>How it works</h2>
@@ -289,6 +309,37 @@
   </div>
 </main>
 
+
+<main id="game2" class="view hidden">
+  <div class="game-top">
+    <a class="back" href="#/">← Games</a>
+    <span class="g-title" id="g2-title">Game</span>
+  </div>
+  <div class="play-layout">
+    <section class="play">
+      <div class="hud">
+        <span id="g2-round">Puzzle 1</span>
+        <span id="g2-diff" class="pill">easy</span>
+        <span id="g2-skill" class="muted"></span>
+        <span id="g2-par" class="muted"></span>
+      </div>
+      <div id="g2-area" class="g2-area"></div>
+      <div id="g2-feedback" class="m-feedback"></div>
+      <p class="help" id="g2-help"></p>
+    </section>
+    <aside class="panel">
+      <h2>What the engine saw</h2>
+      <div id="g2-reading" class="muted">Play a puzzle. The engine reads how it went.</div>
+      <h2>Why this puzzle</h2>
+      <div id="g2-why" class="muted">Your first puzzle is a warm-up.</div>
+      <h2>Proof</h2>
+      <div id="g2-proof" class="muted">—</div>
+      <h2>Drafts the checker judged</h2>
+      <div id="g2-drafts" class="muted small-note"></div>
+    </aside>
+  </div>
+</main>
+
 <div id="intro" class="overlay hidden">
   <div class="card intro">
     <div class="ov-title">How to play</div>
@@ -315,5 +366,6 @@
 <script type="module" src="lab.js"></script>
 <script type="module" src="math.js"></script>
 <script type="module" src="hero3d.js"></script>
+<script type="module" src="games.js"></script>
 </body>
 </html>

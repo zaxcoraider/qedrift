@@ -89,7 +89,17 @@ def handle_level(body: dict) -> dict:
 
 
 def handle_check(body: dict) -> dict:
-    """Solver as a service: is this level valid and solvable? How hard is it?"""
+    """Checker as a service: is this puzzle valid and solvable? How hard is it?
+    Optional "game": lights | sudoku | maze | ladder | math (default: ice puzzle)."""
+    game = body.get("game")
+    if game in ("lights", "sudoku", "maze", "ladder"):
+        from .games_engine import GAMES
+        c = GAMES[game].check(body.get("level"))
+        return {"valid": c.valid, "error": c.error, **c.features()} if c.valid else {"valid": False, "error": c.error}
+    if game == "math":
+        from .mathq import check as mcheck
+        c = mcheck(str(body.get("level") or ""))
+        return {"valid": c.valid, "error": c.error, **c.features()} if c.valid else {"valid": False, "error": c.error}
     rows = body.get("level")
     if isinstance(rows, str):
         rows = rows.strip("\n").split("\n")
@@ -115,12 +125,35 @@ def handle_math(body: dict) -> dict:
     return next_round(raw)
 
 
-ROUTES = {"/api/level": handle_level, "/api/check": handle_check, "/api/math": handle_math}
+def handle_next(body: dict) -> dict:
+    """One endpoint for every game: {"game": "lights"|"sudoku"|"maze"|"ladder", "log": {...}} or {}."""
+    game = body.get("game")
+    if game == "ice":
+        return handle_level(body)
+    if game == "math":
+        return handle_math(body)
+    from .games_engine import next_puzzle
+    return next_puzzle(game, body.get("log") or None)
+
+
+ROUTES = {"/api/level": handle_level, "/api/check": handle_check, "/api/math": handle_math, "/api/next": handle_next}
 
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(WEB), **kw)
+
+    def do_GET(self):
+        if self.path.split("?")[0] == "/api/games":
+            from .games_engine import game_info
+            raw = json.dumps({"games": game_info()}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+            return
+        super().do_GET()
 
     def do_POST(self):
         n = int(self.headers.get("Content-Length") or 0)

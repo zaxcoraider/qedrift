@@ -33,6 +33,10 @@ The side panel shows what the engine read, why it chose the next level, and the 
 
 ## For game makers: the API
 
+**Six games run on one engine:** Ice Push, Quick Math, Lights Out, Mini Sudoku 4×4, Ice Slide Maze and Word Ladders (beta). `GET /api/games` lists them with levels, skills and formats. Want your own game on it? See [docs/ADD_YOUR_GAME.md](docs/ADD_YOUR_GAME.md) — you bring rules + a checker, the engine brings the loop and the training recipe.
+
+Any game, one endpoint: `POST /api/next` with `{"game": "lights" | "sudoku" | "maze" | "ladder", "log": {...}}` (or `{}` for the first puzzle) returns the next puzzle with its checker proof. `POST /api/check` with `{"game": ..., "level": ...}` checks any puzzle. The ice puzzle keeps its own endpoint:
+
 One endpoint gives you the next level for a player. Send what happened on the last level:
 
 ```bash

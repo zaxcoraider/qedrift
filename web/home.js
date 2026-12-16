@@ -4,6 +4,7 @@
 import {parse, step} from './rules.js';
 import {startIce} from './game.js';
 import {startMath} from './math.js';
+import {startGame} from './games.js';
 
 const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -13,14 +14,18 @@ export function route() {
   const ice = location.hash === '#/ice';
   const math = location.hash === '#/math';
   const lab = location.hash === '#/lab';
-  $('home').classList.toggle('hidden', ice || math);
+  const NEW = ['lights', 'sudoku', 'maze', 'ladder'];
+  const g2 = NEW.includes(location.hash.slice(2)) ? location.hash.slice(2) : null;
+  $('home').classList.toggle('hidden', ice || math || !!g2);
   $('game').classList.toggle('hidden', !ice);
   $('math').classList.toggle('hidden', !math);
+  $('game2').classList.toggle('hidden', !g2);
   $('nav-home').classList.toggle('active', !ice && !math && !lab);
   $('nav-lab').classList.toggle('active', lab);
-  $('nav-play').classList.toggle('active', ice || math);
+  $('nav-play').classList.toggle('active', ice || math || !!g2);
   if (ice) { window.scrollTo(0, 0); startIce(); }
   else if (math) { window.scrollTo(0, 0); startMath(); }
+  else if (g2) { window.scrollTo(0, 0); startGame(g2); }
   else if (lab) requestAnimationFrame(() => $('dash').scrollIntoView({behavior: reduced ? 'auto' : 'smooth'}));
 }
 addEventListener('hashchange', route);
