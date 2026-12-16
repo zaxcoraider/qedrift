@@ -3,7 +3,7 @@
 **An engine that invents puzzle levels made for each player — and proves every one is solvable before they play.**
 Plus a box-pushing game on ice that runs on it.
 
-**Play it live:** https://qedrift.vercel.app — API: `POST https://qedrift.vercel.app/api/level` and `/api/check`.
+**Play it live:** https://www.qedrift.xyz — API: `POST https://www.qedrift.xyz/api/level` and `/api/check`.
 
 Procedural levels have two old problems: they can be impossible, and they ignore the person playing.
 Qedrift fixes both in one loop:
