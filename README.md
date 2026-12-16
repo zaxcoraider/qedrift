@@ -36,7 +36,7 @@ The side panel shows what the engine read, why it chose the next level, and the 
 One endpoint gives you the next level for a player. Send what happened on the last level:
 
 ```bash
-curl -X POST http://localhost:8787/api/level -H 'Content-Type: application/json' -d '{
+curl -X POST https://www.qedrift.xyz/api/level -H 'Content-Type: application/json' -d '{
   "log": {"difficulty": "medium", "par_moves": 18, "moves": 61, "seconds": 142,
           "undos": 14, "undos_after_slide": 6, "restarts": 3, "dead_corners": 2,
           "solved": false, "gave_up": true,
@@ -61,7 +61,7 @@ Response (shortened):
 Send `{}` for a player's first level. Already have your own levels? Check them with the same solver:
 
 ```bash
-curl -X POST http://localhost:8787/api/check -d '{"level": ["#######", "#.PB~o#", "#######"]}'
+curl -X POST https://www.qedrift.xyz/api/check -d '{"level": ["#######", "#.PB~o#", "#######"]}'
 # {"valid": true, "status": "solved", "proof": {"moves": "r", "pushes": 1}, "features": {...}}
 ```
 
