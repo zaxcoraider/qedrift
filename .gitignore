@@ -36,3 +36,8 @@ vendor/
 runs-*.log
 *.log
 !.env.example
+
+# Vercel
+.vercel/
+.vercel
+.env*

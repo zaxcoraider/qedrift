@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "outputDirectory": "web",
+  "functions": {
+    "api/*.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{private/**,vendor/**,data/**,runs/**,web/**,**/*.test.py,engine/tests/**,engine/scripts/**,engine/.pytest_cache/**,**/__pycache__/**,**/*.log,Dockerfile,.dockerignore,.env,.env.*,README.md}"
+    }
+  }
+}

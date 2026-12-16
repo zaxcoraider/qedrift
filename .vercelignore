@@ -1,0 +1,14 @@
+private/
+vendor/
+data/
+runs/
+engine/runs/
+.venv/
+**/__pycache__/
+*.log
+*.pem
+.env
+.env.*
+.DS_Store
+Dockerfile
+.dockerignore
