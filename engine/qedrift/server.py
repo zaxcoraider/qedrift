@@ -68,8 +68,12 @@ def _fallback(plan: Plan) -> dict:
 
 def handle_level(body: dict) -> dict:
     raw = body.get("log")
+    player = str(body.get("player") or "default")[:40]
     if not raw:
         plan = Plan("easy", "keeping crates out of corners", "first level", {})
+        out = make_level(plan, n=0, player=player)       # pool level: instant, proven, on target
+        if out.get("level"):
+            return {k: out[k] for k in ("plan", "level", "proof", "features", "reward", "on_target", "source")}
         return {"plan": asdict(plan), **_fallback(plan)}
     keys = {f.name for f in fields(PlayLog)}
     log = PlayLog(**{k: v for k, v in raw.items() if k in keys})
@@ -78,9 +82,9 @@ def handle_level(body: dict) -> dict:
         plan = Plan(log.difficulty, "keeping crates out of corners", "daily model budget used: generator level", {})
         return {"plan": asdict(plan), **_fallback(plan)}
     plan = plan_next(log)
-    out = make_level(plan, n=8)
+    out = make_level(plan, n=8, player=player)
     if out.get("level"):
-        return {**out, "source": "trained-model"}
+        return out
     return {**out, **_fallback(plan)}
 
 

@@ -133,3 +133,7 @@ The pilot is honest evidence of the problem: copying examples teaches the *look*
 - RL and SFT loops from the [Fireworks Training Cookbook](https://github.com/fw-ai-external/cookbook) (Apache 2.0); `engine/rl/train_rl.py` adapts its DeepMath serverless GRPO example.
 - Code written with AI assistance (Claude Code routed through Fireworks Nexus).
 - The puzzle is box-pushing with an ice twist; the level format and rules here are original to this project.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
