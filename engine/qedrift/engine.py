@@ -66,24 +66,38 @@ def _distance(c: Candidate, difficulty: str) -> int:
     return 0 if lo <= c.pushes <= hi else min(abs(c.pushes - lo), abs(c.pushes - hi))
 
 
-def make_level(plan: Plan, n: int = 8, model: str = DESIGNER, extra: dict | None = None) -> dict:
+def _reward(c: Candidate, plan: Plan) -> float:
+    """Same score the training uses: solvable + difficulty band + requested skill + not trivial."""
+    return score("```\n" + "\n".join(c.rows) + "\n```", plan.difficulty, plan.focus)[0]
+
+
+def make_level(plan: Plan, n: int = 8, model: str = DESIGNER, extra: dict | None = None,
+               top_up: int = 4) -> dict:
+    """Draft n levels in parallel, prove each, pick the best fit. If no proven
+    draft hits the plan exactly, ask for one extra batch of `top_up` drafts
+    (only then, so the usual cost stays n calls)."""
     t = time.perf_counter()
+    draft = lambda _: _one(model, plan, extra or {})
     with ThreadPoolExecutor(n) as ex:
-        cands = list(ex.map(lambda _: _one(model, plan, extra or {}), range(n)))
+        cands = list(ex.map(draft, range(n)))
+    rewards = {id(c): _reward(c, plan) for c in cands if c.status == "solvable"}
+    topped_up = 0
+    if top_up and not any(r >= 0.999 for r in rewards.values()):
+        with ThreadPoolExecutor(top_up) as ex:
+            more = list(ex.map(draft, range(top_up)))
+        cands += more
+        topped_up = top_up
+        rewards.update({id(c): _reward(c, plan) for c in more if c.status == "solvable"})
     good = [c for c in cands if c.status == "solvable"]
     tally = {s: sum(c.status == s for c in cands) for s in {c.status for c in cands}}
-    drafts = [{"rows": c.rows, "status": c.status, "pushes": c.pushes, "error": c.error} for c in cands]
-    out = {"plan": asdict(plan), "candidates": n, "tally": tally, "drafts": drafts,
-           "seconds": round(time.perf_counter() - t, 2)}
+    drafts = [{"rows": c.rows, "status": c.status, "pushes": c.pushes, "error": c.error,
+               "reward": rewards.get(id(c))} for c in cands]
+    out = {"plan": asdict(plan), "candidates": len(cands), "topped_up": topped_up, "tally": tally,
+           "drafts": drafts, "seconds": round(time.perf_counter() - t, 2)}
     if not good:
         return {**out, "level": None}
-    # Pick the proven draft that best fits the plan: reward = difficulty band +
-    # requested skill + not trivial (same score the training uses).
-    def rank(c: Candidate):
-        r, _ = score("```\n" + "\n".join(c.rows) + "\n```", plan.difficulty, plan.focus)
-        return (-r, _distance(c, plan.difficulty), -c.pushes)
-    best = min(good, key=rank)
-    best_reward, _ = score("```\n" + "\n".join(best.rows) + "\n```", plan.difficulty, plan.focus)
+    best = min(good, key=lambda c: (-rewards[id(c)], _distance(c, plan.difficulty), -c.pushes))
+    best_reward = rewards[id(best)]
     lv = parse(best.rows)
     feats = label(lv, solve(lv, limit=60_000))
     return {**out, "level": best.rows, "proof": {"moves": best.moves, "pushes": best.pushes},

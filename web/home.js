@@ -3,6 +3,7 @@
    Python solver (4 pushes, 9 moves). */
 import {parse, step} from './rules.js';
 import {startIce} from './game.js';
+import {startMath} from './math.js';
 
 const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -10,17 +11,20 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ---------- routing ----------
 export function route() {
   const ice = location.hash === '#/ice';
+  const math = location.hash === '#/math';
   const lab = location.hash === '#/lab';
-  $('home').classList.toggle('hidden', ice);
+  $('home').classList.toggle('hidden', ice || math);
   $('game').classList.toggle('hidden', !ice);
-  $('nav-home').classList.toggle('active', !ice && !lab);
+  $('math').classList.toggle('hidden', !math);
+  $('nav-home').classList.toggle('active', !ice && !math && !lab);
   $('nav-lab').classList.toggle('active', lab);
-  $('nav-play').classList.toggle('active', ice);
+  $('nav-play').classList.toggle('active', ice || math);
   if (ice) { window.scrollTo(0, 0); startIce(); }
+  else if (math) { window.scrollTo(0, 0); startMath(); }
   else if (lab) requestAnimationFrame(() => $('dash').scrollIntoView({behavior: reduced ? 'auto' : 'smooth'}));
 }
 addEventListener('hashchange', route);
-document.querySelectorAll('[data-game="ice"]').forEach(el => el.onclick = () => { location.hash = '#/ice'; });
+document.querySelectorAll('[data-game]').forEach(el => el.onclick = () => { location.hash = `#/${el.dataset.game}`; });
 route();
 
 // ---------- self-playing proof board ----------

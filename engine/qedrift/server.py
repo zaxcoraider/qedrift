@@ -102,7 +102,16 @@ def handle_check(body: dict) -> dict:
     return out
 
 
-ROUTES = {"/api/level": handle_level, "/api/check": handle_check}
+def handle_math(body: dict) -> dict:
+    """Next Quick Math round for a player. Body: {"log": {...MathLog...}} or {} for the first round."""
+    from .math_engine import next_round
+    raw = body.get("log") or None
+    if raw and not model_budget_left():
+        return {**next_round(raw, n=0), "note": "daily model budget used: generator questions"}
+    return next_round(raw)
+
+
+ROUTES = {"/api/level": handle_level, "/api/check": handle_check, "/api/math": handle_math}
 
 
 class Handler(SimpleHTTPRequestHandler):

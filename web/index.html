@@ -154,11 +154,11 @@
         <span class="g-desc">Box-pushing on ice. Crates slide until something stops them. The next level is designed from how you played the last one.</span>
         <span class="g-play">Play</span>
       </button>
-      <div class="game-row soon" aria-disabled="true">
-        <span class="g-name">Quick Math <span class="chip dim">next</span></span>
-        <span class="g-desc">Short arithmetic rounds aimed at the skill you're practising. Same engine, a different checker.</span>
-        <span class="g-play">Soon</span>
-      </div>
+      <button class="game-row" data-game="math">
+        <span class="g-name">Quick Math <span class="chip">same engine</span></span>
+        <span class="g-desc">Rounds of five mental-math questions. A checker proves every answer, and the next round is aimed at how fast and how accurately you just played.</span>
+        <span class="g-play">Play</span>
+      </button>
     </div>
 
     <div class="how-grid" id="how">
@@ -229,6 +229,43 @@
   </div>
 </main>
 
+
+<main id="math" class="view hidden">
+  <div class="game-top">
+    <a class="back" href="#/">← Games</a>
+    <span class="g-title">Quick Math</span>
+  </div>
+  <div class="play-layout">
+    <section class="play math-play">
+      <div class="hud">
+        <span id="m-round">Round 1</span>
+        <span id="m-diff" class="pill">easy</span>
+        <span id="m-skill" class="muted"></span>
+      </div>
+      <ol class="m-dots" id="m-dots" aria-label="questions in this round"></ol>
+      <div class="m-card">
+        <div class="m-q" id="m-q" aria-live="polite">Loading…</div>
+        <form id="m-form" class="m-form" autocomplete="off">
+          <input id="m-input" class="m-input" inputmode="numeric" pattern="-?[0-9]*" placeholder="Your answer" aria-label="your answer">
+          <button class="btn primary" type="submit">Check</button>
+          <button class="btn" type="button" id="m-skip">Skip</button>
+        </form>
+        <div class="m-feedback" id="m-feedback"></div>
+      </div>
+      <p class="help">Type the answer and press Enter. Whole numbers only; answers can be negative. Every question was checked before you saw it.</p>
+    </section>
+    <aside class="panel">
+      <h2>What the engine saw</h2>
+      <div id="m-reading" class="muted">Play a round. The engine reads how it went.</div>
+      <h2>Why this round</h2>
+      <div id="m-why" class="muted">Your first round is a warm-up.</div>
+      <h2>Questions the checker proved</h2>
+      <div id="m-source" class="muted small-note"></div>
+      <ul id="m-drafts" class="m-drafts"></ul>
+    </aside>
+  </div>
+</main>
+
 <div id="intro" class="overlay hidden">
   <div class="card intro">
     <div class="ov-title">How to play</div>
@@ -253,5 +290,6 @@
 
 <script type="module" src="home.js"></script>
 <script type="module" src="lab.js"></script>
+<script type="module" src="math.js"></script>
 </body>
 </html>
