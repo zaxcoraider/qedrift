@@ -127,7 +127,7 @@ const COLORS = {'#': '#35566f', '.': '#0f2233', '~': '#5ccbef', 'o': '#f2b24b', 
                 'B': '#de8a56', '*': '#7fddaa', 'b': '#de8a56', ' ': '#0f2233'};
 const LABEL = {solvable: '✓ solvable', unsolvable: '✗ unsolvable', invalid: '✗ broken', no_level: '✗ no level',
                too_hard_to_check: '? too big', api_error: '✗ error'};
-function thumb(rows) {
+export function thumb(rows) {
   const c = document.createElement('canvas');
   if (!rows) { c.width = c.height = 8; return c; }
   const h = rows.length, w = Math.max(...rows.map(r => r.length)), k = 6;

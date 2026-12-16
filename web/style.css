@@ -193,11 +193,42 @@ h2 { font: 700 24px/1.2 var(--display); letter-spacing: -.015em; margin: 0 0 18p
 .c-crate { color: var(--ember); } .c-ring { color: var(--ring); } .c-ice { color: var(--glacier); }
 .keys { font-size: 12px; }
 
+/* ---------- engine lab ---------- */
+.lab-intro { color: var(--muted); max-width: 76ch; margin: 0 0 20px; }
+.lab-controls { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.presets { display: flex; gap: 8px; flex-wrap: wrap; }
+.preset { flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 14px; }
+.preset b { font-weight: 600; }
+.preset-note { color: var(--muted); font-size: 12px; font-weight: 400; }
+.preset.active { border-color: var(--glacier); background: #17303C; }
+.preset.active .preset-note { color: var(--ink); }
+
+.lab-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 20px; }
+.stat { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; background: var(--panel); }
+.stat-k { display: block; color: var(--muted); font-size: 12px; margin-bottom: 2px; }
+.stat-v { display: block; font: 700 20px/1.2 var(--display); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+
+.lab-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.lab-board { --cell: 32px; margin: 0 auto; }
+.small-note { font-size: 12px; margin-top: 8px; }
+.plan { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+.checks { list-style: none; margin: 0; padding: 0; }
+.checks li { padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.checks li:last-child { border-bottom: 0; }
+.checks li.ok { color: var(--good); }
+.checks li.bad { color: #F0896E; }
+.lab-events { margin-top: 16px; }
+.events { max-height: 220px; overflow: auto; font-size: 13px; }
+.event { display: flex; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.event:last-child { border-bottom: 0; }
+.ev-time { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 52px; }
+
 /* ---------- responsive + motion ---------- */
 @media (max-width: 960px) {
   .hero { grid-template-columns: 1fr; gap: 32px; padding: 40px 0 32px; }
   .hero-board { max-width: 460px; }
   .play-layout { grid-template-columns: 1fr; }
+  .lab-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
   .top { padding: 16px 20px; }

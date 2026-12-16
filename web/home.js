@@ -8,11 +8,14 @@ const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- routing ----------
-function route() {
+export function route() {
   const ice = location.hash === '#/ice';
-  $('home').classList.toggle('hidden', ice);
+  const lab = location.hash === '#/lab';
+  $('home').classList.toggle('hidden', ice || lab);
   $('game').classList.toggle('hidden', !ice);
-  if (ice) { startIce(); window.scrollTo(0, 0); }
+  $('lab').classList.toggle('hidden', !lab);
+  if (ice || lab) window.scrollTo(0, 0);
+  if (ice) startIce();
 }
 addEventListener('hashchange', route);
 $('hero-play').onclick = () => { location.hash = '#/ice'; };
