@@ -65,6 +65,23 @@ curl -X POST http://localhost:8787/api/check -d '{"level": ["#######", "#.PB~o#"
 
 Level format: `#` wall · `.` floor · `~` ice · `o` target · `P` player · `B` crate · `*` crate on target · `+` player on target · `p`/`b` player/crate on ice.
 
+## Use it for your own puzzle game
+
+The ice puzzle is game #1. The same loop works for any turn-based puzzle where a **checker** can say "this level is valid and solvable, here is the solution". You bring the rules; Qedrift brings the loop.
+
+**You provide:**
+1. A level format and a checker (a function that takes a draft and returns `valid`, `solvable`, a solution, and a few facts such as minimum moves and which mechanics the solution uses). In this repo that is `engine/qedrift/rules.py` + `solver.py`.
+2. A short prompt that tells the model the level format, plus 1–3 example levels.
+3. One training run on Fireworks (free tier works) with the reward from `engine/qedrift/reward.py`, re-written for your checker.
+
+**Qedrift gives you:**
+- The engine loop (`engine/qedrift/engine.py`): ask the model for N drafts in parallel → check each one → keep only proven ones → pick the best fit for the plan → fall back to a generator if all drafts fail.
+- The player reader (`engine/qedrift/reader.py`): Rune plus plain log facts → easier / same / harder + a skill to practise. The log fields are generic (undos, restarts, time, solved, gave up, recent actions).
+- The training recipe: **checker = teacher**. Reward = valid + solvable + right difficulty band + uses the requested skill. The pilot result below shows why this matters: supervised copying alone teaches the look of a level, not solvability.
+- A small HTTP API (`/api/level`, `/api/check`) and a scoring script (`engine/scripts/scoreboard.py`) to compare your model against the base model and a random generator.
+
+**What it does not do yet:** it is not a drop-in library for arbitrary games. The prompt, reward and fallback generator are written for the ice puzzle and need adapting; only the ice puzzle has been trained and measured end to end.
+
 ## Run it
 
 ```bash
@@ -92,12 +109,15 @@ node ../web/test_rules.mjs    # browser rules == Python rules
 
 Same 50 requests, every answer checked by the solver:
 
-| Model | Solvable | Avg reward | Time / level | Tokens / level |
-|---|---|---|---|---|
-| GLM 5.3 Flash (base, thinking) | 54% | 0.46 | 8.2 s | ~1,260 |
-| Pilot fine-tune (200 examples) | 30% | 0.27 | 2.5 s | ~32 |
-| SFT v1 (2,400 examples) | *training* | | | |
-| RL with solver reward | *next* | | | |
+| Model | Solvable | On target | Avg reward | Time / level | Tokens / level |
+|---|---|---|---|---|---|
+| Random generator (no AI) | 100% | **20%** | 0.77 | — | — |
+| GLM 5.3 Flash (base, thinking) | 54% | 18% | 0.46 | 8.2 s | ~1,260 |
+| Pilot fine-tune (200 examples) | 30% | 4% | 0.27 | 2.5 s | ~32 |
+| SFT v1 (2,400 examples) | **62%** | 14% | 0.52 | 4.0 s (median 1.0 s) | ~32 |
+| RL with solver reward | *next* | | | | |
+
+*On target* = solvable + difficulty inside the requested band + uses the requested skill + not trivial (reward 1.0). SFT v1 is the best model so far at making solvable levels (62%, beating the base model) and is 10× faster, but it still does not steer difficulty and skill well enough — that is the job of the RL step.
 
 With 8 drafts per request the engine still returns a proven level every time (and falls back to the solver-backed generator if all 8 fail).
 The pilot is honest evidence of the problem: copying examples teaches the *look* of a level, not whether it can be solved — which is why the RL step uses the solver as the reward.
