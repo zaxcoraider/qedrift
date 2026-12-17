@@ -41,7 +41,7 @@ play log ──► Rune reads the player ──► plan (easier / hold / harder 
 
 **Try it in 30 seconds:** open https://www.qedrift.xyz, pick any of the six games, and watch the side panel show what the engine read, why it chose the next puzzle, and every draft the checker rejected.
 
-**Make your own game in 30 seconds:** open https://www.qedrift.xyz/#/create — pick a template (Lights Out, Ice Slide Maze, Quick Math, Mini Sudoku, Word Ladders), set its options (board size, maze size, number range), name it and pick a colour. The engine proves the first puzzle, gives you a play link that carries the whole game, and shows the API call your own app can use. No account, no database.
+**Make a variant in 30 seconds:** open https://www.qedrift.xyz/#/create — pick one of our puzzle engines (Lights Out, Ice Slide Maze, Quick Math, Mini Sudoku, Word Ladders), set its options (board size, maze size, number range), name it and pick a colour. The engine proves the first puzzle, gives you a play link that carries the whole variant, and shows the API call your app can use. No account, no database. **Honest boundary:** that page makes *variants* of the six games we ship (same rules, your options/name/colour); a brand-new mechanic is one Python module — see *Bring your own game* on the same page and [docs/ADD_YOUR_GAME.md](docs/ADD_YOUR_GAME.md).
 
 ---
 
@@ -239,6 +239,14 @@ node ../web/test_rules.mjs    # browser rules == Python rules
 
 Built by **[@zaxcoraider](https://github.com/zaxcoraider)** — more projects on [my GitHub profile](https://github.com/zaxcoraider?tab=repositories).
 Repo: [github.com/zaxcoraider/qedrift](https://github.com/zaxcoraider/qedrift) · Live: [www.qedrift.xyz](https://www.qedrift.xyz)
+
+## Roadmap (not built yet)
+
+- **No-code rule builder** — let a maker compose a new checker from blocks (grid, win condition, piece moves) so a brand-new mechanic can be created in the browser without writing Python.
+- **AI-assisted checker draft** — an AI writes the checker + generator for a described game; a human reviews it, and a test suite (known solutions, known unsolvable cases) must pass before the engine will trust it. Until then, every game's checker is hand-written and tested.
+- **More templates** — Nonograms, Sokoban, Klotski, KenKen, Wordle-style, chess tactics: each is one module on the same contract.
+- **RL on the solver reward** — SFT + selection got the loop to 92% on target for Ice Push; free-tier GRPO stalled on the shared pool, so a paid-tier run is the next experiment.
+- **Per-game designer models** — the combined SFT model won on math and Word Ladders; a dedicated Lights Out / Sudoku / Maze model is training now.
 
 ## License
 

@@ -19,7 +19,7 @@
     <a href="#/" id="nav-home">Home</a>
     <a href="#/lab" id="nav-lab">Engine Lab</a>
     <a href="#/ice" id="nav-play">Play</a>
-    <a href="#/create" id="nav-create">Create</a>
+    <a href="#/create" id="nav-create">Make a variant</a>
     <a href="https://github.com/zaxcoraider/qedrift#readme" target="_blank" rel="noopener">Docs</a>
   </nav>
   <a class="btn open-lab" href="#/lab">Open Engine Lab →</a>
@@ -208,9 +208,9 @@
         <span class="g-play">Play</span>
       </button>
       <button class="game-row" data-game="create">
-        <span class="g-name">Create your own <span class="chip">for game makers</span></span>
-        <span class="g-desc">Pick a template, set the options, name it and pick a colour. The engine proves the first puzzle before you play — and every puzzle after it.</span>
-        <span class="g-play">Create</span>
+        <span class="g-name">Make a variant <span class="chip">for game makers</span></span>
+        <span class="g-desc">Pick one of our puzzle engines, set its options, name it and pick a colour. The engine proves the first puzzle before you play — and every puzzle after it. Bringing your own rules? See “Bring your own game”.</span>
+        <span class="g-play">Build</span>
       </button>
     <div class="how-grid" id="how">
       <div class="how">
@@ -321,28 +321,71 @@
 <main id="create" class="view hidden">
   <div class="game-top">
     <a class="back" href="#/">← Games</a>
-    <span class="g-title">Create a game</span>
+    <span class="g-title">Make a variant</span>
   </div>
   <section class="create-wrap">
     <div class="create-head">
-      <h1>Create a game with the Qedrift engine</h1>
-      <p class="lede">Pick a template, set the options, give it a name and a colour. The engine proves the first puzzle before you play it — and every puzzle after it is proven too, with difficulty that follows how you play.</p>
+      <h1>Make your own version of a Qedrift game</h1>
+      <p class="lede">Pick one of our puzzle engines, set its options, give it a name and a colour. The engine proves the first puzzle before you play it — and every puzzle after it is proven too, with difficulty that follows how you play.</p>
+      <p class="lede small-note">This page makes <b>variants</b> of the six games we ship — same rules, your size, name, colour and play link. It does not invent new rules. Want a brand-new puzzle mechanic on the engine? That is the <a href="#bring-your-own">“Bring your own game”</a> path below — one small Python module.</p>
     </div>
     <div class="create-grid">
       <div class="create-form">
-        <div class="c-label">1 · Template</div>
+        <div class="c-label">1 · Engine template</div>
         <div class="c-templates" id="c-templates"></div>
         <div class="c-label">2 · Options</div>
         <div class="c-options" id="c-options"></div>
         <div class="c-label">3 · Name &amp; colour</div>
         <input id="c-name" class="m-input c-name" maxlength="28" placeholder="My puzzle game" autocomplete="off" aria-label="Game name">
         <div class="c-colors" id="c-colors" role="radiogroup" aria-label="Colour"></div>
-        <button id="c-go" class="btn primary c-go">Create my game →</button>
+        <button id="c-go" class="btn primary c-go">Create my variant →</button>
       </div>
       <div class="create-out" id="c-out" aria-live="polite">
-        <div class="c-empty">Your game will appear here — with its first proven puzzle, a play link and the API call.</div>
+        <div class="c-empty">Your variant will appear here — with its first proven puzzle, a play link and the API call.</div>
       </div>
     </div>
+
+    <section class="byo" id="bring-your-own">
+      <div class="byo-head">
+        <div class="c-label">For game makers</div>
+        <h2>Bring your own game</h2>
+        <p class="lede">The engine is generic: a game is <b>one small Python module</b> that tells the engine its rules and how to prove a puzzle. Write the checker and a generator, register the module, and your game is on <code>/api/next</code>, <code>/api/check</code>, <code>/api/games</code> and this page — with the adaptive loop, the proof panel and the training recipe for free.</p>
+      </div>
+      <div class="byo-grid">
+        <div class="byo-step">
+          <div class="c-label">1 · Write the module</div>
+          <pre class="c-code"># engine/qedrift/mygame.py
+LEVELS     = ["easy", "medium", "hard"]
+SKILLS_FOR = {"easy": ("skill a", "skill b"), ...}
+SYSTEM     = "You write MyGame puzzles. Reply with only the puzzle inside a ``` block."
+
+def request_text(difficulty, focus): ...
+def check(text_or_value) -> Check:   # valid? difficulty? skills? features() = the proof
+    ...
+def score(text, difficulty, focus):  # 0 broken · 0.4 valid · +0.3 band · +0.2 skill · +0.1 not trivial
+    ...
+def sample_for(rng, difficulty, focus):  # checker-backed generator (training data + fallback)
+    ...
+def answer_text(check): ...</pre>
+        </div>
+        <div class="byo-step">
+          <div class="c-label">2 · Register it</div>
+          <pre class="c-code"># engine/qedrift/games_engine.py
+GAMES["mygame"] = mygame</pre>
+          <p class="byo-p">That is the whole integration. Optionally declare <code>CONFIG = {"size": {"label": ..., "options": [...]}}</code> and your game gets a form on this page too.</p>
+          <div class="c-label">3 · Train a designer model (optional)</div>
+          <pre class="c-code">uv run python scripts/build_games_dataset.py 60 ../data/generated/mygame.jsonl
+# one SFT run on Fireworks (free tier), promote, load on SMI
+uv run python scripts/games_eval.py 8 accounts/zax/models/&lt;your-model&gt;</pre>
+          <p class="byo-p">Without training it already works: the base model drafts and the generator fills, so every puzzle is still proven.</p>
+          <div class="byo-links">
+            <a class="btn primary" href="https://github.com/zaxcoraider/qedrift/blob/main/docs/ADD_YOUR_GAME.md" target="_blank" rel="noopener">Read the full guide →</a>
+            <a class="btn" href="https://github.com/zaxcoraider/qedrift/tree/main/engine/qedrift" target="_blank" rel="noopener">See the six existing modules</a>
+          </div>
+        </div>
+      </div>
+      <p class="byo-note">On the roadmap (not built yet): a no-code rule builder so a maker can compose a new checker from blocks — grid, win condition, piece moves — without writing Python, and an AI-assisted checker draft that a human reviews. Today the honest boundary is: variants in the browser, new mechanics in a module.</p>
+    </section>
   </section>
 </main>
 

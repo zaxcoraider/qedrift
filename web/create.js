@@ -105,7 +105,7 @@ async function create() {
   } catch (e) {
     $('c-out').innerHTML = `<div class="c-empty bad">Could not create the game: ${escapeHtml(e.message)}</div>`;
   }
-  btn.disabled = false; btn.textContent = 'Create my game →';
+  btn.disabled = false; btn.textContent = 'Create my variant →';
 }
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])); }
 
