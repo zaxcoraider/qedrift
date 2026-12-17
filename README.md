@@ -1,3 +1,5 @@
+<p align="center"><img src="web/logo-wordmark.svg" alt="Qedrift" width="380"></p>
+
 # Qedrift
 
 **An engine that invents puzzle levels made for each player — and proves every one is solvable before they play.**

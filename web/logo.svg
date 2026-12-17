@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Qedrift">
+  <defs>
+    <linearGradient id="ice" gradientUnits="userSpaceOnUse" x1="10" y1="8" x2="54" y2="56">
+      <stop offset="0" stop-color="#EAF4FB"/>
+      <stop offset=".45" stop-color="#8CD7EA"/>
+      <stop offset="1" stop-color="#35C6F5"/>
+    </linearGradient>
+    <linearGradient id="ember" gradientUnits="userSpaceOnUse" x1="24" y1="6" x2="52" y2="58">
+      <stop offset="0" stop-color="#F2B24B"/>
+      <stop offset="1" stop-color="#E4905B"/>
+    </linearGradient>
+  </defs>
+  <!-- tile -->
+  <rect x="1.5" y="1.5" width="61" height="61" rx="15" fill="#101C26" stroke="#1E2E3C" stroke-width="1.5"/>
+  <!-- QR ligature: shared bowl (Q's ring / R's bowl), left stem (R), leg (Q's tail + R's leg) -->
+  <g fill="none" stroke="url(#ice)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="34" cy="28" r="15"/>
+    <path d="M19 28 V53"/>
+    <path d="M36.5 43 L50 55" stroke="url(#ember)"/>
+  </g>
+  <!-- the rift: a jagged crack through the ring, filled with the tile colour -->
+  <path d="M46.5 5 L36.5 20.5 L42.5 24.5 L31 39 L36.5 43.5 L26 60 L23 59 L31.5 43.5 L26.5 39.5 L37.5 25.5 L32 21.5 L42 6 Z" fill="#101C26"/>
+  <!-- ember edge along the crack -->
+  <path d="M42 6 L32 21.5 L37.5 25.5 L26.5 39.5 L31.5 43.5 L23 59" fill="none" stroke="url(#ember)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

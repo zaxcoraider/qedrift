@@ -346,6 +346,9 @@ body { background: #050B14; }
 .top { position: absolute; top: 0; left: 0; right: 0; z-index: 5; border-bottom: 0; padding: 22px 48px; background: linear-gradient(#050B14cc, #050B1400); }
 .brand { font: 600 26px/1 Sora, var(--display); letter-spacing: .06em; gap: 12px; }
 .brand .flake, .lab-logo .flake { color: #35C6F5; font-size: 30px; line-height: 1; text-shadow: 0 0 14px #35C6F599; }
+.brand-mark { width: 32px; height: 32px; flex: none; filter: drop-shadow(0 0 10px #35C6F566); }
+.brand .rift, .lab-logo .rift { background: linear-gradient(135deg, #EAF4FB 0%, #8CD7EA 45%, #35C6F5 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lab-logo span.rift { display: inline; font: inherit; letter-spacing: inherit; color: transparent; margin-top: 0; }
 .mark { display: none; }
 .nav { gap: 34px; margin-right: auto; margin-left: 70px; }
 .nav a { color: #8FA8BF; font-size: 14px; padding-bottom: 8px; border-bottom: 2px solid transparent; }
