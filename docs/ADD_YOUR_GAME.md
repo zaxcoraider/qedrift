@@ -36,7 +36,8 @@ def sample_for(rng, difficulty, focus) -> Check | None  # checker-backed generat
 player log ──► plan (easier / hold / harder + skill)          reader.py / games_engine.plan_game
                   │
                   ▼
-      n drafts in parallel from the model                      games_engine.next_puzzle
+      drafts in progressive batches (4 at a time, up to n)     games_engine.next_puzzle
+      from the model; stop at the first proven on-target draft
                   │
                   ▼
       check() judges every draft: valid? difficulty? skill?    your module
@@ -46,7 +47,7 @@ player log ──► plan (easier / hold / harder + skill)          reader.py / 
       sample_for(), return the best one WITH its proof
 ```
 
-Nothing reaches a player unless `check` proved it. The same `score` is used to pick the puzzle and to build training data.
+Nothing reaches a player unless `check` proved it. The same `score` is used to pick the puzzle and to build training data. If every model call fails, the generator still fills the gap, so a request never comes back empty. A game maker who wants one specific level can call `next_puzzle("mygame", plan=Plan("hard", "skill", "reason", {}))` to skip the player reading, and `scripts/games_engine_eval.py` measures the product loop for every game × difficulty × skill.
 
 ## Steps to add a game
 

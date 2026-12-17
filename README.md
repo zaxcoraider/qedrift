@@ -143,6 +143,17 @@ One fine-tune trained on all games at once (ice 2,788 rows, math 981, lights 530
 
 Honest read: the combined model is a big win on math and Word Ladders and matches SFT v1 on ice, but training on all games at once made it *worse* at Lights Out, Mini Sudoku and Ice Slide Maze (the base model already handles those better). So each game uses whichever model measured better, and the engine's checker + generator fill the gaps either way. `QD_GAME_DESIGNER` overrides all four new games at once.
 
+**The product loop on the four newer games** (`scripts/games_engine_eval.py`, 90 requests: every game × difficulty × skill, 3 each; progressive batches of 4 drafts, stop at the first proven on-target draft, checker generator fills any gap):
+
+| Game | On target | Chosen puzzle written by the model | Avg time / puzzle |
+|---|---|---|---|
+| Lights Out | 100% | 85% | 5.5 s |
+| Mini Sudoku 4×4 | 100% | 81% | 13.0 s |
+| Ice Slide Maze | 100% | 56% | 21.2 s |
+| Word Ladders | 100% | 67% | 1.6 s |
+
+Every puzzle the player receives is proven by the game's checker — 0 empty responses even when every model call fails (the checker's generator still returns a proven, on-target puzzle). The slow averages are the base thinking model on the three games that are not fine-tuned yet.
+
 With 8 drafts per request the engine still returns a proven level every time (and falls back to the solver-backed generator if all 8 fail).
 The pilot is honest evidence of the problem: copying examples teaches the *look* of a level, not whether it can be solved — which is why the engine's selection and the training reward both use the solver as the judge.
 
