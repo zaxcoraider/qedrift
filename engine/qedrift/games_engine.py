@@ -30,7 +30,13 @@ from .fireworks import GLM_FLASH, FireworksError, chat, rune
 from .reader import Plan
 
 GAMES = {"lights": lightsout, "sudoku": minisudoku, "maze": slidemaze, "ladder": wordladder}
-GAME_DESIGNER = os.environ.get("QD_GAME_DESIGNER", GLM_FLASH)
+# Measured per game (scripts/games_eval.py, 240 requests each): the combined
+# SFT model wins on Word Ladders (94% valid / 50% on target vs 92/17 for the
+# base model) but is worse on Lights Out, Mini Sudoku and Ice Slide Maze, so
+# those keep the base GLM 5.3 Flash. Override all with QD_GAME_DESIGNER.
+COMBINED = "accounts/zax/models/glm-starter-sl-qedrift-combined-v2"
+GAME_DESIGNERS = {"lights": GLM_FLASH, "sudoku": GLM_FLASH, "maze": GLM_FLASH, "ladder": COMBINED}
+GAME_DESIGNER = os.environ.get("QD_GAME_DESIGNER")  # None = use GAME_DESIGNERS
 SECONDS_OK = {"easy": 8, "medium": 14, "hard": 22}
 
 QUESTIONS = {
@@ -120,7 +126,7 @@ def next_puzzle(game: str, log: dict | None = None, n: int = 10, k: int = 1,
     """Read the player, draft n puzzles in parallel, checker proves each, keep
     the best k for the plan; fill any gap from the checker-backed generator."""
     mod = _mod(game)
-    model = model or GAME_DESIGNER
+    model = model or GAME_DESIGNER or GAME_DESIGNERS[game]
     extra = {"reasoning_effort": "low"} if model == GLM_FLASH else {}
     plan = plan_game(game, log, ask=ask)
     t = time.perf_counter()

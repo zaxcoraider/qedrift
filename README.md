@@ -122,11 +122,26 @@ Same 50 requests, every answer checked by the solver:
 | Pilot fine-tune (200 examples) | 30% | 4% | 0.27 | 2.5 s | ~32 |
 | SFT v1 (2,400 examples) | **62%** | 14% | 0.52 | 4.0 s (median 1.0 s) | ~32 |
 | SFT v2 (+388 solver-filtered examples) | 56% | 14% | 0.49 | 1.0 s | ~33 |
-| **Engine loop (SFT v1, 8 drafts → solver → pick best fit)** | **100%** | **88%** | **0.98** | **3.2 s** | ~260 |
+| Combined SFT v2 (one model: 5,289 examples, all 6 games + math) | 62% | 8% | 0.51 | 1.0 s | ~31 |
+| **Engine loop (combined SFT v2, progressive drafts → solver → pick best fit)** | **100%** | **92%** | **0.99** | **4.8 s** | ~260 |
 
 *On target* = solvable + difficulty inside the requested band + uses the requested skill + not trivial (reward 1.0).
 
-How to read this: a single draw from any model is still weak at aiming (14–18% on target). The product does not use a single draw — it asks for 8 drafts in parallel, the solver throws away the broken and unsolvable ones, and the engine picks the proven draft that best fits the plan. That loop is what reaches **100% solvable / 88% on target** on the same 50 requests, against 20% for the random generator. SFT v1 remains the default designer model (`QD_DESIGNER` overrides it); SFT v2 (trained with rejection-sampled on-target levels) did not beat v1, so v1 stays. Free-tier RL was attempted and stalled on the shared pool (constant 500/429); the rejection-sampling data was the working alternative.
+How to read this: a single draw from any model is still weak at aiming (8–18% on target). The product does not use a single draw — it asks for drafts in parallel, the solver throws away the broken and unsolvable ones, and the engine picks the proven draft that best fits the plan. That loop is what reaches **100% solvable / 92% on target** on the same 50 requests, against 20% for the random generator. SFT v2 (trained with rejection-sampled on-target levels) did not beat v1, so v1 stayed the ice designer until the combined run. Free-tier RL was attempted and stalled on the shared pool (constant 500/429); the rejection-sampling data was the working alternative.
+
+### One trained model for every game (combined SFT v2)
+
+One fine-tune trained on all games at once (ice 2,788 rows, math 981, lights 530, maze 360, ladder 360, sudoku 270) — measured on the same fixed requests, single draw per request unless noted:
+
+| Game | Base GLM 5.3 Flash (valid / on target) | Combined SFT v2 (valid / on target) | Default designer |
+|---|---|---|---|
+| Quick Math (60 requests) | 77% / 38% (reward 0.71) | **100% / 85%** (reward 0.98) | combined SFT v2 |
+| Word Ladders (240 requests) | 92% / 17% (reward 0.76) | **94% / 50%** (reward 0.87) | combined SFT v2 |
+| Lights Out (240 requests) | **79% / 32%** (reward 0.70) | 29% / 4% (reward 0.24) | base GLM |
+| Mini Sudoku 4×4 (240 requests) | **47% / 15%** (reward 0.42) | 35% / 18% (reward 0.32) | base GLM |
+| Ice Slide Maze (240 requests) | **60% / 27%** (reward 0.54) | 42% / 2% (reward 0.29) | base GLM |
+
+Honest read: the combined model is a big win on math and Word Ladders and matches SFT v1 on ice, but training on all games at once made it *worse* at Lights Out, Mini Sudoku and Ice Slide Maze (the base model already handles those better). So each game uses whichever model measured better, and the engine's checker + generator fill the gaps either way. `QD_GAME_DESIGNER` overrides all four new games at once.
 
 With 8 drafts per request the engine still returns a proven level every time (and falls back to the solver-backed generator if all 8 fail).
 The pilot is honest evidence of the problem: copying examples teaches the *look* of a level, not whether it can be solved — which is why the engine's selection and the training reward both use the solver as the judge.

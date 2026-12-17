@@ -13,8 +13,9 @@ from .fireworks import FireworksError, GLM_FLASH, chat, rune
 from .mathq import LEVELS, SKILLS, SKILLS_FOR, SYSTEM, check, extract, fix_skill, pretty, request_text, sample_for, score
 from .reader import Plan
 
-# Until a model is trained on math, the base model writes questions (thinking, low effort).
-MATH_DESIGNER = os.environ.get("QD_MATH_DESIGNER", GLM_FLASH)
+# Combined SFT model: 85% on target vs 38% for the base model. Override with QD_MATH_DESIGNER.
+COMBINED = "accounts/zax/models/glm-starter-sl-qedrift-combined-v2"
+MATH_DESIGNER = os.environ.get("QD_MATH_DESIGNER", COMBINED)
 SECONDS_OK = {"easy": 6, "medium": 10, "hard": 16}    # "comfortable" answer time per question
 
 QUESTIONS = {

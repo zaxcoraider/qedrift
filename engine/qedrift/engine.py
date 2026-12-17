@@ -23,8 +23,10 @@ from .reader import Plan, PlayLog, plan_next
 from .reward import score
 from .solver import solve
 
-# Best measured model so far (see README results). Override with QD_DESIGNER.
-DESIGNER = os.environ.get("QD_DESIGNER", "accounts/zax/models/glm-starter-sl-qedrift-sft-v1")
+# Best measured model so far (see README results): one combined SFT run on all
+# games + math. Override with QD_DESIGNER.
+COMBINED = "accounts/zax/models/glm-starter-sl-qedrift-combined-v2"
+DESIGNER = os.environ.get("QD_DESIGNER", COMBINED)
 TARGET_PUSHES = {"easy": (2, 3), "medium": (4, 7), "hard": (8, 14)}
 BOXES = {"easy": 1, "medium": 2, "hard": 2}
 SIZE = {"easy": 7, "medium": 8, "hard": 9}
