@@ -71,3 +71,32 @@ def test_wordladder():
         for f in WL.FOCI:
             c = WL.sample_for(rng, d, f)
             assert c and c.difficulty == d and f in c.skills and set(c.ladder) <= set(WL.COMMON), (d, f)
+
+
+def test_next_puzzle_never_empty_and_progressive(monkeypatch):
+    from qedrift import games_engine as GE
+    from qedrift.reader import Plan
+    # all model drafts fail -> the checker's generator still returns a proven puzzle
+    monkeypatch.setattr(GE, "_draft", lambda *a, **k: {"status": "api_error", "error": "HTTP 429"})
+    for g in GE.GAMES:
+        mod = GE.GAMES[g]
+        d, f = mod.LEVELS[0], mod.SKILLS_FOR[mod.LEVELS[0]][0]
+        out = GE.next_puzzle(g, n=4, plan=Plan(d, f, "test", {}), rng=random.Random(1))
+        assert out["puzzles"] and out["puzzles"][0]["source"] == "generator" and out["on_target"] == 1
+    # an on-target draft in the first batch stops drafting early (4 drafts, not 10)
+    calls = []
+
+    def fake_draft(mod, model, plan, extra):
+        calls.append(1)
+        c = None
+        for k in range(20):
+            c = mod.sample_for(random.Random(len(calls) * 100 + k), plan.difficulty, plan.focus, tries=100)
+            if c:
+                break
+        return {"status": "valid", "reward": 1.0, "difficulty": c.difficulty, "skills": list(c.skills),
+                "features": c.features(), "answer_text": mod.answer_text(c)}
+
+    monkeypatch.setattr(GE, "_draft", fake_draft)
+    mod = GE.GAMES["lights"]
+    out = GE.next_puzzle("lights", n=10, batch=4, plan=Plan("easy", "corners", "test", {}), rng=random.Random(2))
+    assert out["puzzles"][0]["source"] == "model" and out["candidates"] == 4 and len(calls) == 4

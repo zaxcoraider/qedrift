@@ -122,44 +122,57 @@ def _draft(mod, model: str, plan: Plan, extra: dict) -> dict:
 
 
 def next_puzzle(game: str, log: dict | None = None, n: int = 10, k: int = 1,
-                model: str | None = None, rng: random.Random | None = None, ask=rune) -> dict:
-    """Read the player, draft n puzzles in parallel, checker proves each, keep
-    the best k for the plan; fill any gap from the checker-backed generator."""
+                model: str | None = None, rng: random.Random | None = None, ask=rune,
+                plan: Plan | None = None, batch: int = 4) -> dict:
+    """Read the player, draft up to n puzzles in progressive batches, checker
+    proves each, keep the best k for the plan; stop drafting as soon as k
+    proven on-target drafts exist; fill any gap from the checker-backed
+    generator. Pass `plan` to skip the reading (e.g. a game maker asking for
+    one level)."""
     mod = _mod(game)
     model = model or GAME_DESIGNER or GAME_DESIGNERS[game]
     extra = {"reasoning_effort": "low"} if model == GLM_FLASH else {}
-    plan = plan_game(game, log, ask=ask)
+    plan = plan or plan_game(game, log, ask=ask)
     t = time.perf_counter()
-    drafts = []
-    if n > 0:
-        with ThreadPoolExecutor(n) as ex:
-            drafts = list(ex.map(lambda _: _draft(mod, model, plan, extra), range(n)))
-    seen, picked = set(), []
-    key_of = lambda f: json.dumps(f, sort_keys=True, default=str)
-    for d in sorted((d for d in drafts if d["status"] == "valid" and d["reward"] >= 0.999), key=lambda d: -d["reward"]):
-        key = key_of(d["features"])
-        if key not in seen and len(picked) < k:
-            seen.add(key)
-            picked.append({"answer_text": d["answer_text"], "features": d["features"], "source": "model", "on_target": True})
     rng = rng or random.Random()
+    seen, picked, drafts = set(), [], []
+    key_of = lambda f: json.dumps(f, sort_keys=True, default=str)
+
+    def take(d):
+        if d["status"] != "valid" or len(picked) >= k:
+            return
+        key = key_of(d["features"])
+        if key in seen:
+            return
+        seen.add(key)
+        picked.append({"answer_text": d["answer_text"], "features": d["features"], "source": "model",
+                       "on_target": d["reward"] >= 0.999})
+
+    done = 0
+    while done < n and len(picked) < k:
+        m = min(batch, n - done)
+        with ThreadPoolExecutor(m) as ex:
+            got = list(ex.map(lambda _: _draft(mod, model, plan, extra), range(m)))
+        drafts += got
+        for d in sorted((d for d in got if d["status"] == "valid" and d["reward"] >= 0.999),
+                        key=lambda d: -d["reward"]):
+            take(d)
+        done += m
     tries = 0
     while len(picked) < k and tries < 40:
         tries += 1
         c = mod.sample_for(rng, plan.difficulty, plan.focus, tries=40)
         if c is None:
-            break
+            continue
         key = key_of(c.features())
         if key in seen:
             continue
         seen.add(key)
         picked.append({"answer_text": mod.answer_text(c), "features": c.features(), "source": "generator", "on_target": True})
     for d in sorted((d for d in drafts if d["status"] == "valid"), key=lambda d: -d["reward"]):
-        key = key_of(d["features"])
-        if key not in seen and len(picked) < k:
-            seen.add(key)
-            picked.append({"answer_text": d["answer_text"], "features": d["features"], "source": "model", "on_target": d["reward"] >= 0.999})
+        take(d)
     tally = {s: sum(d["status"] == s for d in drafts) for s in {d["status"] for d in drafts}}
-    return {"game": game, "plan": asdict(plan), "puzzles": picked, "candidates": n, "tally": tally,
+    return {"game": game, "plan": asdict(plan), "puzzles": picked, "candidates": len(drafts), "tally": tally,
             "drafts": [{k2: v for k2, v in d.items() if k2 != "answer_text"} | {"text": d.get("answer_text")} for d in drafts],
             "from_model": sum(p["source"] == "model" for p in picked), "on_target": sum(p["on_target"] for p in picked),
             "model": model.split("/")[-1], "seconds": round(time.perf_counter() - t, 2)}
