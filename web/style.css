@@ -710,3 +710,14 @@ body { background: #050B14; }
 .c-code { margin: 0; background: #08121C; border: 1px solid var(--line); border-radius: 10px; padding: 12px; font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color: #BFE9F7; white-space: pre-wrap; word-break: break-all; }
 @media (max-width: 860px) { .create-grid { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .c-templates { grid-template-columns: 1fr; } }
+
+/* Engine Lab sidebar stays in one place: on wide screens the main column scrolls
+   inside a viewport-tall shell instead of the whole page scrolling the sidebar away. */
+@media (min-width: 861px) {
+  .dash .lab-shell { height: calc(100vh - 40px); min-height: 540px; }
+  .lab-side { min-height: 0; overflow: hidden; }
+  .side-inner { position: static; max-height: none; overflow-y: auto; height: 100%; }
+  .lab-main { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #1C4A66 transparent; }
+  .lab-main::-webkit-scrollbar { width: 8px; }
+  .lab-main::-webkit-scrollbar-thumb { background: #1C4A66; border-radius: 8px; }
+}

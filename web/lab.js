@@ -329,8 +329,17 @@ document.querySelectorAll('.lab-nav a[href^="#"]').forEach(a => {
     const target = document.getElementById(id);
     if (!target) return;
     document.querySelectorAll('.lab-nav a').forEach(x => x.classList.toggle('active', x === a));
-    const y = target.getBoundingClientRect().top + scrollY - 24;
-    window.scrollTo({top: y, behavior: reduced ? 'auto' : 'smooth'});
+    // On wide screens the main column scrolls inside the shell, so the sidebar stays put.
+    const scroller = document.querySelector('.lab-main');
+    const inner = scroller && ['auto', 'scroll'].includes(getComputedStyle(scroller).overflowY);
+    if (inner) {
+      const top = id === 'dash' ? 0
+        : target.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 16;
+      scroller.scrollTo({top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth'});
+    } else {
+      const y = target.getBoundingClientRect().top + scrollY - 24;
+      window.scrollTo({top: y, behavior: reduced ? 'auto' : 'smooth'});
+    }
     target.classList.remove('flash'); void target.offsetWidth; target.classList.add('flash');
     if (id === 'lab-generate') $('run-lab').focus({preventScroll: true});
   });
