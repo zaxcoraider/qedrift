@@ -187,7 +187,24 @@
 
     <section id="nexus">
       <h2>Nexus usage</h2>
-      <p>Qedrift was built with <b>Claude Code routed through Fireworks Nexus</b> (<code>nexus login</code> → <code>nexus claude</code> → Claude Code on <b>Nexus Auto</b>). Auto picks the model per request: most of the building ran on Fireworks-hosted open models (deepseek-v4p1-flash, kimi-k3.1-pro), with Claude for a few hard parts.</p>
+      <p>Qedrift was built with <b>Claude Code routed through Fireworks Nexus</b> (<code>nexus login</code> → <code>nexus claude</code> → Claude Code on <b>Nexus Auto</b>). Auto picks the model per request: most of the building ran on Fireworks-hosted open models (deepseek-v4p1-flash, kimi-k3p1-pro, glm-5p3-flash), with Claude for a few hard parts.</p>
+      <div class="card">
+        <span class="chip good">Nexus dashboard</span> Dec 15–17: <b>353.91M tokens</b> · total cost <b>$54</b> · five models routed: deepseek-v4p1-flash-1214, claude-opus-5-5 (Closed), kimi-k3p1-pro, deepseek-v4p1-flash-1017, glm-5p3-flash.
+      </div>
+      <figure>
+        <img src="/docs/img/nexus-usage.png" alt="Nexus dashboard — Nexus Usage, tokens over time by model, Dec 15–17, 353.91M total tokens" onload="document.getElementById('nexus-slot').style.display='none'" onerror="this.closest('figure').classList.add('missing')">
+        <figcaption>Nexus dashboard → Analytics → Usage: token consumption over time by model (UTC), Dec 15–17. Total 353.91M tokens.</figcaption>
+      </figure>
+      <div class="slot" id="nexus-slot" style="display:none">Nexus dashboard screenshot (redacted) goes here — save it as <code>web/docs/img/nexus-usage.png</code>.</div>
+      <h3>Usage export (open models)</h3>
+      <table>
+        <tr><th>Model</th><th>Tokens (prompt + cached + completion)</th><th>Days</th></tr>
+        <tr><td>deepseek-v4p1-flash-1214</td><td>362.9M</td><td>Dec 16–17</td></tr>
+        <tr><td>kimi-k3p1-pro</td><td>44.0M</td><td>Dec 16</td></tr>
+        <tr><td>deepseek-v4p1-flash-1017</td><td>20.0M</td><td>Dec 15–17</td></tr>
+        <tr><td>glm-5p3-flash</td><td>14.9M</td><td>Dec 15–17</td></tr>
+      </table>
+      <h3>Calls per project session (<code>nexus claude usage</code>)</h3>
       <table>
         <tr><th>Project session</th><th>Model routed by Nexus</th><th>Calls</th></tr>
         <tr><td rowspan="3">Dec 15–16</td><td>deepseek-v4p1-flash-1214-ultrafast</td><td>376</td></tr>
@@ -195,12 +212,6 @@
         <tr><td>claude-opus-5-5 (own subscription)</td><td>132</td></tr>
         <tr><td>Dec 17</td><td>deepseek-v4p1-flash-1214-ultrafast</td><td>449+</td></tr>
       </table>
-      <p class="small">Numbers from <code>nexus claude usage --days 7 --last-n 50</code> (session totals for this project; the Dec 17 session keeps growing as work continues).</p>
-      <figure>
-        <img src="/docs/img/nexus-usage.png" alt="Nexus dashboard usage (redacted)" onload="document.getElementById('nexus-slot').style.display='none'" onerror="this.closest('figure').classList.add('missing')">
-        <figcaption>Nexus dashboard — Analytics → Usage, grouped by model (redacted).</figcaption>
-      </figure>
-      <div class="slot" id="nexus-slot">Nexus dashboard screenshot (redacted) goes here — save it as <code>web/docs/img/nexus-usage.png</code>.</div>
       <h3>What Nexus built</h3>
       <ul>
         <li>The engine: solver, checkers for 6 games, the adaptive loop, player reader, generators, tests.</li>
