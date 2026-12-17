@@ -111,6 +111,10 @@ function showPanel(d) {
     $('reading').innerHTML = bar('Frustrated', r.frustrated, true) + bar('About to quit', r.about_to_quit, true) +
       `<div style="margin-top:8px"><span class="chip">trouble: ${r.trouble}</span>${r.too_easy ? '<span class="chip">too easy</span>' : ''}</div>` +
       `<div class="muted" style="font-size:12px;margin-top:6px">Read by Rune from your play log</div>`;
+  } else if (r.facts_only) {
+    $('reading').classList.remove('muted');
+    $('reading').innerHTML = `<span class="chip">facts only</span>${r.too_easy ? '<span class="chip">too easy</span>' : ''}` +
+      `<div class="muted" style="font-size:12px;margin-top:6px">Rune is unavailable right now — planned from your play facts (solved, undos, time)</div>`;
   }
   $('why').classList.remove('muted');
   $('why').innerHTML = `<b>${d.plan?.difficulty}</b> · ${d.plan?.focus}<div class="muted">${d.plan?.reason || ''}</div>`;

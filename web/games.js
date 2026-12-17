@@ -11,6 +11,7 @@ const HELP = {
   ladder: 'Type a 4-letter word that differs from the last word by one letter. Reach the end word.',
 };
 let game = null, data = null, puzzleNo = 0, busy = false, startT = 0, log = null, state = null, words = null;
+let custom = null, startedKey = null;   // a game created on the Create page (name, colour, config)
 
 // ---------- shared ----------
 function resetLog() {
@@ -46,7 +47,9 @@ async function next(logPayload) {
   $('ov-body').textContent = 'The engine is choosing your next puzzle…';
   $('overlay').classList.remove('hidden');
   try {
-    const r = await fetch('/api/next', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({game, log: logPayload})});
+    const body = {game, log: logPayload};
+    if (custom?.config && Object.keys(custom.config).length) body.config = custom.config;
+    const r = await fetch('/api/next', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
     const j = await r.json();
     if (!r.ok || !j.puzzles || !j.puzzles.length) throw new Error(j.error || j.detail || `HTTP ${r.status}`);
     $('overlay').classList.add('hidden');
@@ -69,7 +72,7 @@ function load(d) {
   data = d; puzzleNo++;
   resetLog();
   const p = d.puzzles[0];
-  $('g2-title').textContent = NAMES[game];
+  $('g2-title').textContent = (custom && custom.name) || NAMES[game];
   $('g2-round').textContent = `Puzzle ${puzzleNo}`;
   $('g2-diff').textContent = d.plan.difficulty;
   $('g2-skill').textContent = d.plan.focus;
@@ -246,10 +249,11 @@ addEventListener('keydown', e => {
   if (game !== 'maze' || $('game2').classList.contains('hidden')) return;
   if (DIR[e.key]) { e.preventDefault(); state?.key(DIR[e.key]); }
 });
-const started = new Set();
-export function startGame(g) {
-  game = g; puzzleNo = 0; data = null;
-  $('g2-title').textContent = NAMES[g];
-  if (!started.has(g)) { started.add(g); next(null); }
+export function startGame(g, opts = null) {
+  const key = g + JSON.stringify(opts || null);
+  game = g; custom = opts;
+  $('game2').style.setProperty('--accent', (opts && opts.color) || '#35C6F5');
+  $('g2-title').textContent = (opts && opts.name) || NAMES[g];
+  if (startedKey !== key) { startedKey = key; puzzleNo = 0; data = null; busy = false; next(null); }
   else if (data) load(data);
 }

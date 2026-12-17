@@ -45,3 +45,16 @@ def test_clean_run_asks_no_trouble_question():
         return {"frustrated": {"noul": 0.0}, "about_to_quit": {"noul": 0.0}}, {}, 0
     p = plan_next(PlayLog("easy", 9, 9, 10), ask=ask)
     assert "main_trouble" not in seen and p.reading["trouble"] == "none"
+
+
+def test_plan_next_facts_only_when_rune_fails():
+    def broken(*a, **k):
+        raise RuntimeError("HTTP 402: no credit")
+    hard = PlayLog("hard", 12, 40, 90, undos=3, restarts=1, solved=False, gave_up=True)
+    p = plan_next(hard, ask=broken)
+    assert p.difficulty == "medium" and p.reading["facts_only"] is True and p.reason == "struggling: step down"
+    easy = PlayLog("easy", 6, 4, 5, solved=True)
+    p2 = plan_next(easy, ask=broken)
+    assert p2.difficulty == "medium" and p2.reading["too_easy"] is True
+    mid = PlayLog("medium", 9, 12, 30, undos=1, solved=True)
+    assert plan_next(mid, ask=broken).difficulty == "medium"

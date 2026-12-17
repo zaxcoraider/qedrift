@@ -78,15 +78,23 @@ def _questions(log: PlayLog) -> dict:
 
 
 def plan_next(log: PlayLog, ask=rune) -> Plan:
-    ans, _, _ = ask(log.to_text(), _questions(log))
-    ans.setdefault("main_trouble", {"choice": "none"})
-    frus = ans["frustrated"]["noul"]
-    quit_ = ans["about_to_quit"]["noul"]
-    trouble = ans["main_trouble"]["choice"]
-    reading = {"frustrated": round(frus, 3), "about_to_quit": round(quit_, 3),
-               "trouble": trouble, "too_easy": too_easy(log)}
+    frus = quit_ = None
+    trouble = "none"
+    reading = {"too_easy": too_easy(log)}
+    try:
+        ans, _, _ = ask(log.to_text(), _questions(log))
+        ans.setdefault("main_trouble", {"choice": "none"})
+        frus = ans["frustrated"]["noul"]
+        quit_ = ans["about_to_quit"]["noul"]
+        trouble = ans["main_trouble"]["choice"]
+        reading.update(frustrated=round(frus, 3), about_to_quit=round(quit_, 3), trouble=trouble)
+    except Exception:
+        # Rune unavailable (e.g. no credit or network): plan from plain facts only,
+        # so the game keeps serving proven levels instead of failing.
+        reading["facts_only"] = True
     i = LEVELS.index(log.difficulty)
-    if not log.solved or quit_ > 0.7 or frus > 0.8:
+    struggling = (not log.solved) or (quit_ is not None and quit_ > 0.7) or (frus is not None and frus > 0.8)
+    if struggling:
         i, why = max(0, i - 1), "struggling: step down"
     elif reading["too_easy"]:
         i, why = min(2, i + 1), "too easy: step up"

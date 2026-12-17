@@ -27,8 +27,15 @@ The maze is a rectangle, fully enclosed by walls, with exactly one P and one o.
 Reply with only the maze inside a ``` block, nothing else."""
 
 
-def request_text(difficulty: str, focus: str) -> str:
-    return f"Write a {difficulty} ice slide maze, about 7x7. Skill to practise: {focus}."
+# Options a game maker can set when creating a variant of this game.
+CONFIG = {"size": {"label": "Maze size", "options": ["small", "medium", "large"], "default": "medium"}}
+_SIZE_BAND = {"small": (6, 7), "medium": (8, 9), "large": (10, 12)}
+
+
+def request_text(difficulty: str, focus: str, config: dict | None = None) -> str:
+    size = (config or {}).get("size") or "medium"
+    lo, hi = _SIZE_BAND.get(size, (7, 9))
+    return f"Write a {difficulty} ice slide maze, {lo + 1}x{hi + 1} or similar. Skill to practise: {focus}."
 
 
 _BLOCK = re.compile(r"```[a-z]*\n?(.*?)```", re.S)
@@ -148,10 +155,16 @@ def check(rows_or_text) -> Check:
                  features_extra={"longest_slide": max(lengths), "turns": changes})
 
 
-def score(text: str, difficulty: str, focus: str) -> tuple[float, dict]:
+def score(text: str, difficulty: str, focus: str, config: dict | None = None) -> tuple[float, dict]:
     c = check(text)
     if not c.valid:
         return 0.0, {"stage": "invalid", "why": c.error}
+    size = (config or {}).get("size")
+    if size:
+        lo, hi = _SIZE_BAND.get(size, (6, 12))
+        big = max(len(c.rows), len(c.rows[0]))
+        if not lo <= big <= hi:
+            return 0.0, {"stage": "invalid", "why": f"maze must be {size} ({lo + 1}-{hi + 1} wide)"}
     r = 0.4
     gap = abs(LEVELS.index(c.difficulty) - LEVELS.index(difficulty))
     r += 0.3 if gap == 0 else 0.15 if gap == 1 else 0.0
@@ -160,8 +173,11 @@ def score(text: str, difficulty: str, focus: str) -> tuple[float, dict]:
     return round(r, 4), {"stage": "valid", **c.features()}
 
 
-def _random_maze(rng: random.Random) -> list[str]:
-    w, h = rng.randint(6, 9), rng.randint(6, 9)
+def _random_maze(rng: random.Random, size: str | None = None) -> list[str]:
+    lo, hi = _SIZE_BAND.get(size or "medium", (6, 9))
+    if size is None:
+        lo, hi = 6, 9
+    w, h = rng.randint(lo, hi), rng.randint(lo, hi)
     g = [["." for _ in range(w)] for _ in range(h)]
     for x in range(w):
         g[0][x] = g[h - 1][x] = "#"
@@ -179,9 +195,11 @@ def _random_maze(rng: random.Random) -> list[str]:
     return ["".join(r) for r in g]
 
 
-def sample_for(rng: random.Random, difficulty: str, focus: str, tries: int = 3000) -> Check | None:
+def sample_for(rng: random.Random, difficulty: str, focus: str, tries: int = 3000,
+               config: dict | None = None) -> Check | None:
+    size = (config or {}).get("size")
     for _ in range(tries):
-        rows = _random_maze(rng)
+        rows = _random_maze(rng, size)
         if not rows:
             continue
         c = check(rows)

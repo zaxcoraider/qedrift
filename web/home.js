@@ -5,27 +5,43 @@ import {parse, step} from './rules.js';
 import {startIce} from './game.js';
 import {startMath} from './math.js';
 import {startGame} from './games.js';
+import {startCreate} from './create.js';
 
 const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- routing ----------
 export function route() {
-  const ice = location.hash === '#/ice';
-  const math = location.hash === '#/math';
-  const lab = location.hash === '#/lab';
+  const hash = location.hash;
+  const ice = hash === '#/ice';
+  const math = hash === '#/math';
+  const lab = hash === '#/lab';
+  const create = hash === '#/create';
   const NEW = ['lights', 'sudoku', 'maze', 'ladder'];
-  const g2 = NEW.includes(location.hash.slice(2)) ? location.hash.slice(2) : null;
-  $('home').classList.toggle('hidden', ice || math || !!g2);
+  let g2 = null, playOpts = null, customMath = null;
+  if (hash.startsWith('#/play?')) {
+    const q = new URLSearchParams(hash.slice(7));
+    const g = q.get('game');
+    let cfg = {};
+    try { cfg = JSON.parse(q.get('cfg') || '{}'); } catch {}
+    const opts = {name: q.get('name') || '', color: q.get('color') || '', config: cfg};
+    if (g === 'math') customMath = opts;
+    else if (NEW.includes(g)) { g2 = g; playOpts = opts; }
+  } else if (NEW.includes(hash.slice(2))) g2 = hash.slice(2);
+  const showMath = math || !!customMath;
+  $('home').classList.toggle('hidden', ice || showMath || !!g2 || create);
   $('game').classList.toggle('hidden', !ice);
-  $('math').classList.toggle('hidden', !math);
+  $('math').classList.toggle('hidden', !showMath);
   $('game2').classList.toggle('hidden', !g2);
-  $('nav-home').classList.toggle('active', !ice && !math && !lab);
+  $('create').classList.toggle('hidden', !create);
+  $('nav-home').classList.toggle('active', !ice && !showMath && !lab && !g2 && !create);
   $('nav-lab').classList.toggle('active', lab);
-  $('nav-play').classList.toggle('active', ice || math || !!g2);
+  $('nav-play').classList.toggle('active', ice || showMath || !!g2);
+  $('nav-create').classList.toggle('active', create);
   if (ice) { window.scrollTo(0, 0); startIce(); }
-  else if (math) { window.scrollTo(0, 0); startMath(); }
-  else if (g2) { window.scrollTo(0, 0); startGame(g2); }
+  else if (showMath) { window.scrollTo(0, 0); startMath(customMath); }
+  else if (g2) { window.scrollTo(0, 0); startGame(g2, playOpts); }
+  else if (create) { window.scrollTo(0, 0); startCreate(); }
   else if (lab) requestAnimationFrame(() => $('dash').scrollIntoView({behavior: reduced ? 'auto' : 'smooth'}));
 }
 addEventListener('hashchange', route);

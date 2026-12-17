@@ -206,6 +206,11 @@
         <span class="g-desc">Change one letter at a time to turn the start word into the end word. Every step must be a real 4-letter word.</span>
         <span class="g-play">Play</span>
       </button>
+      <button class="game-row" data-game="create">
+        <span class="g-name">Create your own <span class="chip">for game makers</span></span>
+        <span class="g-desc">Pick a template, set the options, name it and pick a colour. The engine proves the first puzzle before you play — and every puzzle after it.</span>
+        <span class="g-play">Create</span>
+      </button>
     <div class="how-grid" id="how">
       <div class="how">
         <h2>How it works</h2>
@@ -278,7 +283,7 @@
 <main id="math" class="view hidden">
   <div class="game-top">
     <a class="back" href="#/">← Games</a>
-    <span class="g-title">Quick Math</span>
+    <span class="g-title" id="m-title">Quick Math</span>
   </div>
   <div class="play-layout">
     <section class="play math-play">
@@ -311,6 +316,34 @@
   </div>
 </main>
 
+
+<main id="create" class="view hidden">
+  <div class="game-top">
+    <a class="back" href="#/">← Games</a>
+    <span class="g-title">Create a game</span>
+  </div>
+  <section class="create-wrap">
+    <div class="create-head">
+      <h1>Create a game with the Qedrift engine</h1>
+      <p class="lede">Pick a template, set the options, give it a name and a colour. The engine proves the first puzzle before you play it — and every puzzle after it is proven too, with difficulty that follows how you play.</p>
+    </div>
+    <div class="create-grid">
+      <div class="create-form">
+        <div class="c-label">1 · Template</div>
+        <div class="c-templates" id="c-templates"></div>
+        <div class="c-label">2 · Options</div>
+        <div class="c-options" id="c-options"></div>
+        <div class="c-label">3 · Name &amp; colour</div>
+        <input id="c-name" class="m-input c-name" maxlength="28" placeholder="My puzzle game" autocomplete="off" aria-label="Game name">
+        <div class="c-colors" id="c-colors" role="radiogroup" aria-label="Colour"></div>
+        <button id="c-go" class="btn primary c-go">Create my game →</button>
+      </div>
+      <div class="create-out" id="c-out" aria-live="polite">
+        <div class="c-empty">Your game will appear here — with its first proven puzzle, a play link and the API call.</div>
+      </div>
+    </div>
+  </section>
+</main>
 
 <main id="game2" class="view hidden">
   <div class="game-top">

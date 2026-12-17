@@ -85,10 +85,27 @@ def plan_math(log: MathLog | None, ask=rune) -> Plan:
     return Plan(LEVELS[i], skill, why, reading)
 
 
-def _draft(model: str, plan: Plan, extra: dict) -> dict:
+def normalize_config(config: dict | None) -> dict:
+    if not config:
+        return {}
+    if not isinstance(config, dict):
+        raise ValueError("config must be a JSON object")
+    out = {}
+    for k, v in config.items():
+        if k != "max_number":
+            raise ValueError(f"math has no option {k!r}; known: max_number")
+        if v in (None, "", 0):
+            continue
+        if v not in (20, 100, 1000):
+            raise ValueError("max_number must be one of [20, 100, 1000]")
+        out[k] = v
+    return out
+
+
+def _draft(model: str, plan: Plan, extra: dict, config: dict | None = None) -> dict:
     try:
         txt, _, _ = chat(model, [{"role": "system", "content": SYSTEM},
-                                 {"role": "user", "content": request_text(plan.difficulty, plan.focus)}],
+                                 {"role": "user", "content": request_text(plan.difficulty, plan.focus, config=config)}],
                          max_tokens=1500 if model == GLM_FLASH else 60, temperature=1.0, **extra)
     except FireworksError as e:
         return {"expr": None, "status": "api_error", "error": str(e)[:160]}
@@ -98,21 +115,25 @@ def _draft(model: str, plan: Plan, extra: dict) -> dict:
     c = check(expr)
     if not c.valid:
         return {"expr": expr, "status": "invalid", "error": c.error}
-    r, _ = score(f"```\n{expr}\n```", plan.difficulty, plan.focus)
+    r, _ = score(f"```\n{expr}\n```", plan.difficulty, plan.focus, config=config)
+    if config and config.get("max_number") and c.max_number > config["max_number"]:
+        return {"expr": c.expr, "status": "invalid", "error": f"a number is above {config['max_number']}"}
     return {"expr": c.expr, "status": "valid", "reward": r, "answer": c.answer,
             "difficulty": c.difficulty, "skills": list(c.skills)}
 
 
-def make_round(plan: Plan, n: int = 10, k: int = 5, model: str | None = None, rng: random.Random | None = None) -> dict:
+def make_round(plan: Plan, n: int = 10, k: int = 5, model: str | None = None, rng: random.Random | None = None,
+               config: dict | None = None) -> dict:
     """n drafts in parallel -> checker -> best k distinct questions for the plan.
     Gaps (fewer than k valid drafts) are filled by the checker-backed generator."""
+    config = normalize_config(config)
     model = model or MATH_DESIGNER
     extra = {"reasoning_effort": "low"} if model == GLM_FLASH else {}
     t = time.perf_counter()
     drafts = []
     if n > 0:
         with ThreadPoolExecutor(n) as ex:
-            drafts = list(ex.map(lambda _: _draft(model, plan, extra), range(n)))
+            drafts = list(ex.map(lambda _: _draft(model, plan, extra, config), range(n)))
     seen, picked = set(), []
     # 1) model questions that hit the plan exactly
     for d in sorted((d for d in drafts if d["status"] == "valid" and d["reward"] >= 0.999), key=lambda d: -d["reward"]):
@@ -126,7 +147,7 @@ def make_round(plan: Plan, n: int = 10, k: int = 5, model: str | None = None, rn
     tries = 0
     while len(picked) < k and tries < 50:
         tries += 1
-        c = sample_for(rng, plan.difficulty, plan.focus)
+        c = sample_for(rng, plan.difficulty, plan.focus, config=config)
         if c and c.expr.replace(" ", "") not in seen:
             seen.add(c.expr.replace(" ", ""))
             picked.append({"expr": c.expr, "answer": c.answer, "reward": 1.0, "difficulty": c.difficulty,
@@ -145,7 +166,7 @@ def make_round(plan: Plan, n: int = 10, k: int = 5, model: str | None = None, rn
     return {"plan": asdict(plan), "questions": questions, "candidates": n, "tally": tally,
             "drafts": [{**d, "text": pretty(d["expr"]) if d.get("status") == "valid" else d.get("expr")} for d in drafts],
             "from_model": sum(q["source"] == "model" for q in questions), "on_target": on_target,
-            "model": model.split("/")[-1], "seconds": round(time.perf_counter() - t, 2)}
+            "model": model.split("/")[-1], "config": config, "seconds": round(time.perf_counter() - t, 2)}
 
 
 def next_round(raw_log: dict | None, **kw) -> dict:

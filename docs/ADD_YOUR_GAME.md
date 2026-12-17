@@ -59,6 +59,20 @@ Nothing reaches a player unless `check` proved it. The same `score` is used to p
    Mix it with the other games' rows and run one SFT job on Fireworks (free tier for GLM 5.3 Flash; see the cookbook). One model learns all games; the prompt's first line says which format.
 5. Without training it already works: `next_puzzle` uses the base model for drafts and fills gaps from `sample_for`, so every puzzle is still proven.
 
+## Options: let makers create variants of your game
+
+A module can declare a small `CONFIG` and accept a `config` dict — then anyone can create a named, coloured variant of your game on **https://www.qedrift.xyz/#/create** (or with `POST /api/next {"game": "mygame", "config": {...}, "log": {...}}`). Lights Out has `{"size": 4 | 5 | 6}`, Ice Slide Maze has `{"size": "small" | "medium" | "large"}`, Quick Math has `{"max_number": 20 | 100 | 1000}`.
+
+```python
+CONFIG = {"size": {"label": "Board size", "options": [4, 5, 6], "default": 0}}
+
+def request_text(difficulty, focus, config=None): ...   # mention the option in the prompt
+def score(text, difficulty, focus, config=None): ...    # reject drafts that do not match the option
+def sample_for(rng, difficulty, focus, tries=4000, config=None): ...  # generate within the option
+```
+
+`next_puzzle(game, config={...})` validates the options against `CONFIG` (unknown key or value → `ValueError` → HTTP 500 with the message), passes `config` to the functions that accept it, and returns it in the response. `GET /api/games` lists every game's `config` so the Create page can build the form automatically. `POST /api/next` also accepts `"n": 0` (generator only, instant, no model calls) and `"k"` (how many puzzles to return).
+
 ## Checking puzzles from your own code or terminal
 
 ```bash

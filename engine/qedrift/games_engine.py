@@ -18,6 +18,7 @@ has been proven valid by the checker.
 """
 from __future__ import annotations
 
+import inspect
 import json
 import os
 import random
@@ -106,30 +107,59 @@ def plan_game(game: str, log: dict | None, ask=rune) -> Plan:
     return Plan(levels[i], skill, why, reading)
 
 
-def _draft(mod, model: str, plan: Plan, extra: dict) -> dict:
+def normalize_config(game: str, config: dict | None) -> dict:
+    """Keep only the options this game supports, with valid values (game variants)."""
+    mod = _mod(game)
+    spec = getattr(mod, "CONFIG", None) or {}
+    if not config:
+        return {}
+    if not isinstance(config, dict):
+        raise ValueError("config must be a JSON object")
+    out = {}
+    for k, v in config.items():
+        if k not in spec:
+            raise ValueError(f"{game} has no option {k!r}; known: {', '.join(spec) or 'none'}")
+        if v in (None, "", 0):
+            continue
+        if v not in spec[k]["options"]:
+            raise ValueError(f"{k} must be one of {spec[k]['options']}")
+        out[k] = v
+    return out
+
+
+def _cfg_call(fn, *args, config=None, **kw):
+    """Call a game function with the variant config when the game supports options."""
+    if config and "config" in inspect.signature(fn).parameters:
+        return fn(*args, config=config, **kw)
+    return fn(*args, **kw)
+
+
+def _draft(mod, model: str, plan: Plan, extra: dict, config: dict | None = None) -> dict:
+    prompt = _cfg_call(mod.request_text, plan.difficulty, plan.focus, config=config)
     try:
         txt, _, _ = chat(model, [{"role": "system", "content": mod.SYSTEM},
-                                 {"role": "user", "content": mod.request_text(plan.difficulty, plan.focus)}],
+                                 {"role": "user", "content": prompt}],
                          max_tokens=1500 if model == GLM_FLASH else 80, temperature=1.0, **extra)
     except FireworksError as e:
         return {"status": "api_error", "error": str(e)[:160]}
     c = mod.check(txt)
     if not c.valid:
         return {"status": "invalid", "error": c.error, "text": (mod.extract(txt) if hasattr(mod, "extract") else None)}
-    r, _ = mod.score(txt, plan.difficulty, plan.focus)
+    r, _ = _cfg_call(mod.score, txt, plan.difficulty, plan.focus, config=config)
     return {"status": "valid", "reward": r, "difficulty": c.difficulty, "skills": list(c.skills),
             "features": c.features(), "answer_text": mod.answer_text(c)}
 
 
 def next_puzzle(game: str, log: dict | None = None, n: int = 10, k: int = 1,
                 model: str | None = None, rng: random.Random | None = None, ask=rune,
-                plan: Plan | None = None, batch: int = 4) -> dict:
+                plan: Plan | None = None, batch: int = 4, config: dict | None = None) -> dict:
     """Read the player, draft up to n puzzles in progressive batches, checker
     proves each, keep the best k for the plan; stop drafting as soon as k
     proven on-target drafts exist; fill any gap from the checker-backed
     generator. Pass `plan` to skip the reading (e.g. a game maker asking for
     one level)."""
     mod = _mod(game)
+    config = normalize_config(game, config)
     model = model or GAME_DESIGNER or GAME_DESIGNERS[game]
     extra = {"reasoning_effort": "low"} if model == GLM_FLASH else {}
     plan = plan or plan_game(game, log, ask=ask)
@@ -152,7 +182,7 @@ def next_puzzle(game: str, log: dict | None = None, n: int = 10, k: int = 1,
     while done < n and len(picked) < k:
         m = min(batch, n - done)
         with ThreadPoolExecutor(m) as ex:
-            got = list(ex.map(lambda _: _draft(mod, model, plan, extra), range(m)))
+            got = list(ex.map(lambda _: _draft(mod, model, plan, extra, config), range(m)))
         drafts += got
         for d in sorted((d for d in got if d["status"] == "valid" and d["reward"] >= 0.999),
                         key=lambda d: -d["reward"]):
@@ -161,7 +191,7 @@ def next_puzzle(game: str, log: dict | None = None, n: int = 10, k: int = 1,
     tries = 0
     while len(picked) < k and tries < 40:
         tries += 1
-        c = mod.sample_for(rng, plan.difficulty, plan.focus, tries=40)
+        c = _cfg_call(mod.sample_for, rng, plan.difficulty, plan.focus, tries=40, config=config)
         if c is None:
             continue
         key = key_of(c.features())
@@ -175,7 +205,7 @@ def next_puzzle(game: str, log: dict | None = None, n: int = 10, k: int = 1,
     return {"game": game, "plan": asdict(plan), "puzzles": picked, "candidates": len(drafts), "tally": tally,
             "drafts": [{k2: v for k2, v in d.items() if k2 != "answer_text"} | {"text": d.get("answer_text")} for d in drafts],
             "from_model": sum(p["source"] == "model" for p in picked), "on_target": sum(p["on_target"] for p in picked),
-            "model": model.split("/")[-1], "seconds": round(time.perf_counter() - t, 2)}
+            "model": model.split("/")[-1], "config": config, "seconds": round(time.perf_counter() - t, 2)}
 
 
 def game_info() -> list[dict]:
@@ -185,15 +215,17 @@ def game_info() -> list[dict]:
     for gid, mod in GAMES.items():
         out.append({"id": gid, "name": names[gid], "levels": list(mod.LEVELS),
                     "skills": {d: list(s) for d, s in mod.SKILLS_FOR.items()},
+                    "config": getattr(mod, "CONFIG", None) or {},
                     "request": f"POST /api/next {{\"game\": \"{gid}\", \"log\": {{...}}}} or {{}} for the first puzzle",
                     "check": f"POST /api/check {{\"game\": \"{gid}\", \"level\": <puzzle>}}",
                     "format": mod.SYSTEM.splitlines()[1] if len(mod.SYSTEM.splitlines()) > 1 else mod.SYSTEM.splitlines()[0]})
     out.append({"id": "ice", "name": "Ice Push", "levels": ["easy", "medium", "hard"],
                 "skills": {d: ["ice slides", "keeping crates out of corners", "pushing crates in the right order"] for d in ("easy", "medium", "hard")},
                 "request": "POST /api/level {\"log\": {...}} or {}", "check": "POST /api/check {\"level\": [rows]}",
-                "format": "box-pushing on ice: # wall . floor ~ ice o target P player B crate"})
+                "format": "box-pushing on ice: # wall . floor ~ ice o target P player B crate", "config": {}})
     out.append({"id": "math", "name": "Quick Math", "levels": ["easy", "medium", "hard"],
                 "skills": {"easy": ["adding and subtracting", "times tables"], "medium": ["adding and subtracting", "times tables", "order of operations", "negative numbers"], "hard": ["adding and subtracting", "times tables", "order of operations", "negative numbers"]},
                 "request": "POST /api/math {\"log\": {...}} or {}", "check": "POST /api/check {\"game\": \"math\", \"level\": \"3 + 4 × 5\"}",
-                "format": "whole-number arithmetic expression with + - × ÷ and brackets; division must be exact"})
+                "format": "whole-number arithmetic expression with + - × ÷ and brackets; division must be exact",
+                "config": {"max_number": {"label": "Numbers up to", "options": [20, 100, 1000], "default": 1000}}})
     return out

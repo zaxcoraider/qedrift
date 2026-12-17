@@ -41,6 +41,8 @@ play log ──► Rune reads the player ──► plan (easier / hold / harder 
 
 **Try it in 30 seconds:** open https://www.qedrift.xyz, pick any of the six games, and watch the side panel show what the engine read, why it chose the next puzzle, and every draft the checker rejected.
 
+**Make your own game in 30 seconds:** open https://www.qedrift.xyz/#/create — pick a template (Lights Out, Ice Slide Maze, Quick Math, Mini Sudoku, Word Ladders), set its options (board size, maze size, number range), name it and pick a colour. The engine proves the first puzzle, gives you a play link that carries the whole game, and shows the API call your own app can use. No account, no database.
+
 ---
 
 ## The engine: what it is and how a game maker uses it
@@ -73,6 +75,10 @@ curl https://www.qedrift.xyz/api/games
 # next proven puzzle for a player — send what happened on the last one, or {} for the first
 curl -X POST https://www.qedrift.xyz/api/next -H 'Content-Type: application/json' \
   -d '{"game": "lights", "log": {"difficulty": "easy", "skill": "corners", "solved": false, "gave_up": true, "seconds": 25, "moves": 4, "undos": 2}}'
+
+# a variant of a game, generator only (instant, proven, on target)
+curl -X POST https://www.qedrift.xyz/api/next -H 'Content-Type: application/json' \
+  -d '{"game": "lights", "config": {"size": 6}, "n": 0}'
 
 # prove any puzzle yourself
 curl -X POST https://www.qedrift.xyz/api/check -H 'Content-Type: application/json' \

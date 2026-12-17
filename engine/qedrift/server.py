@@ -117,12 +117,14 @@ def handle_check(body: dict) -> dict:
 
 
 def handle_math(body: dict) -> dict:
-    """Next Quick Math round for a player. Body: {"log": {...MathLog...}} or {} for the first round."""
+    """Next Quick Math round for a player. Body: {"log": {...MathLog...}} or {} for the first round.
+    Optional "config": {"max_number": 20 | 100 | 1000} makes a variant of the game."""
     from .math_engine import next_round
     raw = body.get("log") or None
+    config = body.get("config")
     if raw and not model_budget_left():
-        return {**next_round(raw, n=0), "note": "daily model budget used: generator questions"}
-    return next_round(raw)
+        return {**next_round(raw, n=0, config=config), "note": "daily model budget used: generator questions"}
+    return next_round(raw, config=config)
 
 
 def handle_next(body: dict) -> dict:
@@ -133,7 +135,12 @@ def handle_next(body: dict) -> dict:
     if game == "math":
         return handle_math(body)
     from .games_engine import next_puzzle
-    return next_puzzle(game, body.get("log") or None)
+    kw = {}
+    if "n" in body:
+        kw["n"] = max(0, min(20, int(body["n"])))
+    if "k" in body:
+        kw["k"] = max(1, min(5, int(body["k"])))
+    return next_puzzle(game, body.get("log") or None, config=body.get("config"), **kw)
 
 
 ROUTES = {"/api/level": handle_level, "/api/check": handle_check, "/api/math": handle_math, "/api/next": handle_next}

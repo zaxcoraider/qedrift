@@ -25,8 +25,13 @@ The goal is to turn every light off.
 Reply with only the grid inside a ``` block, nothing else."""
 
 
-def request_text(difficulty: str, focus: str, size: int = 0) -> str:
-    sz = f", {size}x{size}" if size else ""
+# Options a game maker can set when creating a variant of this game.
+CONFIG = {"size": {"label": "Board size", "options": [4, 5, 6], "default": 0}}
+
+
+def request_text(difficulty: str, focus: str, config: dict | None = None) -> str:
+    size = (config or {}).get("size") or 0
+    sz = f" on a {size}x{size} board" if size else ""
     return f"Write a {difficulty} Lights Out puzzle{sz}. Skill to practise: {focus}."
 
 
@@ -139,8 +144,8 @@ def check(rows_or_text) -> Check:
         return Check(False, error="no board")
     rows = [str(r) for r in rows]
     n = len(rows)
-    if n not in (4, 5) or any(len(r) != n for r in rows):
-        return Check(False, error="board must be 4x4 or 5x5")
+    if n not in (3, 4, 5, 6) or any(len(r) != n for r in rows):
+        return Check(False, error="board must be 3x3 to 6x6")
     if any(ch not in "01" for r in rows for ch in r):
         return Check(False, error="use only 0 and 1")
     mask = 0
@@ -160,10 +165,13 @@ def check(rows_or_text) -> Check:
     return Check(True, rows, n, "", taps, k, diff, _skills(taps, n), trivial=(k <= 1))
 
 
-def score(text: str, difficulty: str, focus: str) -> tuple[float, dict]:
+def score(text: str, difficulty: str, focus: str, config: dict | None = None) -> tuple[float, dict]:
     c = check(text)
     if not c.valid:
         return 0.0, {"stage": "invalid", "why": c.error}
+    size = (config or {}).get("size")
+    if size and c.n != size:
+        return 0.0, {"stage": "invalid", "why": f"board must be {size}x{size}"}
     r = 0.4
     gap = abs(LEVELS.index(c.difficulty) - LEVELS.index(difficulty))
     r += 0.3 if gap == 0 else 0.15 if gap == 1 else 0.0
@@ -191,10 +199,13 @@ def _board_from_taps(n: int, taps, rng: random.Random) -> list[str]:
     return rows
 
 
-def sample_for(rng: random.Random, difficulty: str, focus: str, tries: int = 4000) -> Check | None:
+def sample_for(rng: random.Random, difficulty: str, focus: str, tries: int = 4000,
+               config: dict | None = None) -> Check | None:
+    size = (config or {}).get("size")
     for _ in range(tries):
-        n = rng.choice([4, 4, 5, 5])
-        k = rng.choice([1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7])
+        n = size or rng.choice([4, 4, 5, 5])
+        ks = [1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7] if n <= 5 else [1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 8, 9]
+        k = rng.choice(ks)
         cells = rng.sample(range(n * n), k)
         rows = _board_from_taps(n, [(i // n, i % n) for i in cells], rng)
         c = check(rows)

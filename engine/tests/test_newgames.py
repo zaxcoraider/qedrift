@@ -10,7 +10,8 @@ def test_lightsout_solves_and_measures():
     assert c.valid and c.min_taps == 1 and c.taps == ((0, 0),) and c.difficulty == "easy" and "corners" in c.skills
     assert LO.apply_taps(rows, c.taps) == ["0000"] * 4
     assert not LO.check(["0000"] * 4).valid                 # already solved
-    assert not LO.check(["110", "000", "000"]).valid         # not 4x4/5x5
+    assert not LO.check(["110", "000"]).valid                 # not a square 3x3..6x6
+    assert LO.check(["110", "100", "000"]).valid              # 3x3 works for created variants
     assert LO.score("```\n1100\n1000\n0000\n0000\n```", "easy", "corners")[0] == 0.9   # 1 tap = trivial
     two = LO.apply_taps(["0000"] * 4, [(0, 0), (3, 3)])
     c2 = LO.check(two)
@@ -86,7 +87,7 @@ def test_next_puzzle_never_empty_and_progressive(monkeypatch):
     # an on-target draft in the first batch stops drafting early (4 drafts, not 10)
     calls = []
 
-    def fake_draft(mod, model, plan, extra):
+    def fake_draft(mod, model, plan, extra, config=None):
         calls.append(1)
         c = None
         for k in range(20):
@@ -100,3 +101,25 @@ def test_next_puzzle_never_empty_and_progressive(monkeypatch):
     mod = GE.GAMES["lights"]
     out = GE.next_puzzle("lights", n=10, batch=4, plan=Plan("easy", "corners", "test", {}), rng=random.Random(2))
     assert out["puzzles"][0]["source"] == "model" and out["candidates"] == 4 and len(calls) == 4
+
+
+def test_config_variants():
+    from qedrift import games_engine as GE, math_engine as ME, mathq
+    from qedrift.reader import Plan
+    assert GE.normalize_config("lights", {"size": 6}) == {"size": 6}
+    assert GE.normalize_config("lights", None) == {}
+    assert GE.normalize_config("sudoku", {}) == {}
+    for g, bad in (("lights", {"size": 9}), ("lights", {"foo": 1}), ("maze", {"size": "huge"})):
+        try:
+            GE.normalize_config(g, bad)
+            assert False, (g, bad)
+        except ValueError:
+            pass
+    out = GE.next_puzzle("lights", n=0, plan=Plan("medium", "corners", "t", {}), config={"size": 6}, rng=random.Random(1))
+    assert out["puzzles"][0]["features"]["n"] == 6 and out["config"] == {"size": 6}
+    out = GE.next_puzzle("maze", n=0, plan=Plan("easy", "long slides", "t", {}), config={"size": "large"}, rng=random.Random(1))
+    rows = out["puzzles"][0]["answer_text"].strip("`\n").splitlines()
+    assert max(len(r) for r in rows) >= 10 and len(rows) >= 10
+    out = ME.make_round(Plan("medium", "times tables", "t", {}), n=0, k=5, config={"max_number": 20}, rng=random.Random(2))
+    assert out["questions"] and all(mathq.check(q["text"]).max_number <= 20 for q in out["questions"])
+    assert GE.game_info()[0]["config"]  # games advertise their options

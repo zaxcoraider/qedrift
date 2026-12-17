@@ -28,8 +28,14 @@ Use whole numbers, + - × ÷ and brackets. Division must come out exact. The ans
 Reply with only the expression inside a ``` block, without "= ?" and without the answer."""
 
 
-def request_text(difficulty: str, skill: str) -> str:
-    return f"Write a {difficulty} question. Skill to practise: {skill}."
+# Options a game maker can set when creating a variant of this game.
+CONFIG = {"max_number": {"label": "Numbers up to", "options": [20, 100, 1000], "default": 1000}}
+
+
+def request_text(difficulty: str, skill: str, config: dict | None = None) -> str:
+    cap = (config or {}).get("max_number") or 0
+    lim = f" Use only numbers up to {cap}." if cap else ""
+    return f"Write a {difficulty} question. Skill to practise: {skill}.{lim}"
 
 
 class MathError(ValueError):
@@ -224,7 +230,7 @@ def extract(text: str) -> str | None:
     return lines[0].split("=")[0].strip() or None
 
 
-def score(text: str, difficulty: str, skill: str) -> tuple[float, dict]:
+def score(text: str, difficulty: str, skill: str, config: dict | None = None) -> tuple[float, dict]:
     """0 broken, 0.4 valid, +0.3 right difficulty (0.15 one level off),
     +0.2 practises the skill, +0.1 not trivial. Max 1.0."""
     expr = extract(text)
@@ -233,6 +239,9 @@ def score(text: str, difficulty: str, skill: str) -> tuple[float, dict]:
     c = check(expr)
     if not c.valid:
         return 0.0, {"stage": "invalid", "why": c.error}
+    cap = (config or {}).get("max_number")
+    if cap and c.max_number > cap:
+        return 0.0, {"stage": "invalid", "why": f"a number is above {cap}"}
     r = 0.4
     gap = abs(LEVELS.index(c.difficulty) - LEVELS.index(difficulty))
     r += 0.3 if gap == 0 else 0.15 if gap == 1 else 0.0
@@ -269,9 +278,13 @@ def _rand_expr(rng: random.Random) -> str:
     return " ".join(parts)
 
 
-def sample_for(rng: random.Random, difficulty: str, skill: str, tries: int = 4000) -> Check | None:
+def sample_for(rng: random.Random, difficulty: str, skill: str, tries: int = 4000,
+               config: dict | None = None) -> Check | None:
+    cap = (config or {}).get("max_number")
     for _ in range(tries):
         c = check(_rand_expr(rng))
+        if cap and c.max_number > cap:
+            continue
         if c.valid and c.difficulty == difficulty and skill in c.skills and not c.trivial:
             return c
     return None

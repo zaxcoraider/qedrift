@@ -4,7 +4,8 @@
 const $ = id => document.getElementById(id);
 const pct = x => Math.round(x * 100);
 
-let round = null, roundNo = 0, idx = 0, results = [], qStart = 0, busy = false, started = false;
+let round = null, roundNo = 0, idx = 0, results = [], qStart = 0, busy = false, listeners = false;
+let custom = null, startedKey = null;   // a Quick Math game created on the Create page
 
 function setFeedback(text, kind = '') {
   $('m-feedback').textContent = text;
@@ -65,6 +66,7 @@ function load(d) {
 }
 
 async function fetchRound(body) {
+  if (custom?.config && Object.keys(custom.config).length) body = {...body, config: custom.config};
   const r = await fetch('/api/math', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
   const j = await r.json();
   if (!r.ok || !j.questions) throw new Error(j.error || j.detail || `HTTP ${r.status}`);
@@ -113,10 +115,16 @@ async function finish() {
   busy = false;
 }
 
-export function startMath() {
-  if (started) { $('m-input').focus({preventScroll: true}); return; }
-  started = true;
-  $('m-form').addEventListener('submit', e => { e.preventDefault(); answer(false); });
-  $('m-skip').onclick = () => answer(true);
+export function startMath(opts = null) {
+  if (!listeners) {
+    listeners = true;
+    $('m-form').addEventListener('submit', e => { e.preventDefault(); answer(false); });
+    $('m-skip').onclick = () => answer(true);
+  }
+  const key = JSON.stringify(opts || null);
+  $('math').style.setProperty('--accent', (opts && opts.color) || '#35C6F5');
+  $('m-title').textContent = (opts && opts.name) || 'Quick Math';
+  if (startedKey === key) { $('m-input').focus({preventScroll: true}); return; }
+  startedKey = key; custom = opts; round = null; roundNo = 0; busy = false;
   fetchRound({}).then(load).catch(e => { $('m-q').textContent = `Could not load: ${e.message}`; });
 }
