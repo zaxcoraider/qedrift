@@ -14,7 +14,7 @@ let game = null, data = null, puzzleNo = 0, busy = false, startT = 0, log = null
 
 // ---------- shared ----------
 function resetLog() {
-  log = {moves: 0, undos: 0, restarts: 0, wrong: 0, solved: false, gave_up: false, mistakes: [], seconds: 0};
+  log = {moves: 0, undos: 0, restarts: 0, hints: 0, wrong: 0, solved: false, gave_up: false, mistakes: [], seconds: 0};
   startT = performance.now();
 }
 function feedback(text, kind = '') { $('g2-feedback').textContent = text; $('g2-feedback').className = `m-feedback ${kind}`; }
@@ -77,6 +77,11 @@ function load(d) {
   feedback('');
   showPanel(d);
   ({lights: loadLights, sudoku: loadSudoku, maze: loadMaze, ladder: loadLadder})[game](p);
+  if (game !== 'ladder') {
+    const skip = document.createElement('button'); skip.className = 'btn tiny ghost g2-skip'; skip.textContent = 'Give up · next puzzle';
+    skip.onclick = () => { if (!busy) finish(false); };
+    $('g2-area').appendChild(skip);
+  }
 }
 
 // ---------- Lights Out ----------
@@ -180,9 +185,45 @@ async function loadLadder(p) {
   addWord(start, 'start'); addWord('→', 'arrow'); addWord(goal, 'goal');
   const form = document.createElement('form'); form.className = 'm-form';
   form.innerHTML = '<input id="wl-input" class="m-input" maxlength="4" autocomplete="off" placeholder="next word" aria-label="next word"><button class="btn primary" type="submit">Add</button>';
+  const tools = document.createElement('div'); tools.className = 'wl-tools';
+  tools.innerHTML = '<button type="button" id="wl-undo" class="btn tiny">↶ Undo</button><button type="button" id="wl-hint" class="btn tiny">Hint</button><button type="button" id="wl-skip" class="btn tiny ghost">Give up</button>';
   const trail = document.createElement('div'); trail.className = 'wl-trail';
-  area.appendChild(chain); area.appendChild(form); area.appendChild(trail);
-  let cur = start;
+  area.appendChild(chain); area.appendChild(form); area.appendChild(tools); area.appendChild(trail);
+  let cur = start, steps = [];
+  // Shortest ladder from a to b over the same word list the player types from.
+  const shortest = (a, b) => {
+    if (a === b) return [a];
+    const prev = new Map([[a, null]]), q = [a];
+    for (let i = 0; i < q.length; i++) {
+      const w = q[i];
+      for (let p = 0; p < 4; p++) for (const ch of 'abcdefghijklmnopqrstuvwxyz') {
+        if (ch === w[p]) continue;
+        const n = w.slice(0, p) + ch + w.slice(p + 1);
+        if (!words.has(n) || prev.has(n)) continue;
+        prev.set(n, w);
+        if (n === b) { const path = [b]; for (let x = prev.get(b); x; x = prev.get(x)) path.push(x); return path.reverse(); }
+        q.push(n);
+      }
+    }
+    return null;
+  };
+  const drawTools = () => { $('wl-undo').disabled = !steps.length; };
+  drawTools();
+  $('wl-undo').onclick = () => {
+    if (busy || !steps.length) return;
+    const s = trail.lastElementChild; if (s) s.remove();
+    steps.pop(); cur = steps.length ? steps[steps.length - 1] : start;
+    log.undos++; drawTools(); feedback('');
+    $('wl-input').focus({preventScroll: true});
+  };
+  $('wl-hint').onclick = () => {
+    if (busy) return;
+    const path = shortest(cur, goal);
+    if (!path || path.length < 2) { feedback('You are already at the end word.', 'warn'); return; }
+    log.hints = (log.hints || 0) + 1;
+    feedback(`Hint: try “${path[1].toUpperCase()}” — ${path.length - 1} step${path.length === 3 ? '' : 's'} left from “${cur}”.`, 'warn');
+  };
+  $('wl-skip').onclick = () => { if (busy) return; const path = shortest(cur, goal); if (path) feedback(`The ladder was: ${path.join(' → ')}`, 'warn'); finish(false); };
   form.addEventListener('submit', e => {
     e.preventDefault();
     if (busy) return;
@@ -191,9 +232,9 @@ async function loadLadder(p) {
     if (!words.has(w)) { feedback(`"${w}" is not in our 4-letter word list. Try another.`, 'bad'); log.wrong++; return; }
     if (w === cur) { feedback('Use a different word.', 'warn'); return; }
     if ([...w].filter((ch, i) => ch !== cur[i]).length !== 1) { feedback(`Change exactly one letter of "${cur}".`, 'warn'); log.wrong++; return; }
-    cur = w; log.moves++; $('wl-input').value = '';
+    cur = w; steps.push(w); log.moves++; $('wl-input').value = '';
     const s = document.createElement('span'); s.className = 'wl-word step'; s.textContent = w; trail.appendChild(s);
-    feedback('');
+    drawTools(); feedback('');
     if (w === goal) { feedback(`Reached ${goal}!`, 'ok'); finish(true); }
   });
   $('wl-input').focus({preventScroll: true});

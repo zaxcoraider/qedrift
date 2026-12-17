@@ -659,5 +659,8 @@ body { background: #050B14; }
 .wl-word.arrow { background: none; color: #8FA8BF; padding: 0 2px; }
 .wl-trail { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
 .wl-word.step { font-size: 16px; padding: 6px 12px; background: #123427; color: #B8FFE0; }
+.wl-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.wl-tools .btn:disabled { opacity: .4; cursor: default; }
+.g2-skip { margin-top: 16px; }
 .gd { padding: 4px 0; border-bottom: 1px solid #10243A; font-size: 12px; }
 .gd.ok { color: #C7DCEC; } .gd.off { color: #8FA8BF; } .gd.bad { color: #6C8CA8; opacity: .7; }

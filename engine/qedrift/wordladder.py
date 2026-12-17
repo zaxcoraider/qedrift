@@ -205,6 +205,11 @@ def check(text_or_pair) -> Check:
     ladder = _bfs(a, b, _graph())
     if not ladder:
         return Check(False, error="no ladder connects these words")
+    # Show the proof with everyday words when one exists at the same length
+    # (e.g. five -> dive -> dine -> done rather than five -> dive -> dove -> done).
+    common_ladder = _bfs(a, b, _common_graph())
+    if common_ladder and len(common_ladder) <= len(ladder):
+        ladder = common_ladder
     steps = len(ladder) - 1
     diff = "easy" if steps <= 3 else "medium" if steps <= 5 else "hard"
     return Check(True, a, b, "", tuple(ladder), steps, diff, _skills(ladder), trivial=(steps <= 1))
@@ -214,6 +219,8 @@ def score(text: str, difficulty: str, focus: str) -> tuple[float, dict]:
     c = check(text)
     if not c.valid:
         return 0.0, {"stage": "invalid", "why": c.error}
+    if not set(c.ladder) <= set(COMMON):
+        return 0.0, {"stage": "invalid", "why": "shortest ladder needs rare words"}
     r = 0.4
     gap = abs(LEVELS.index(c.difficulty) - LEVELS.index(difficulty))
     r += 0.3 if gap == 0 else 0.15 if gap == 1 else 0.0

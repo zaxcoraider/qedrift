@@ -62,6 +62,10 @@ def test_wordladder():
         assert sum(x != y for x, y in zip(a, b)) == 1 and a in WL.dictionary() and b in WL.dictionary()
     assert not WL.check("zzzz -> warm").valid
     assert not WL.check("cold -> cold").valid
+    # proof prefers everyday words: five -> dive -> dine -> done (not ... -> dove -> ...)
+    c = WL.check("five -> done")
+    assert c.valid and c.ladder == ("five", "dive", "dine", "done")
+    assert WL.score("```\nfive -> done\n```", "easy", "vowel steps")[0] == 1.0
     rng = random.Random(3)
     for d in WL.LEVELS:
         for f in WL.FOCI:
