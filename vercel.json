@@ -8,7 +8,7 @@
       "excludeFiles": "{private/**,vendor/**,data/**,runs/**,web/**,**/*.test.py,engine/tests/**,engine/scripts/**,engine/.pytest_cache/**,**/__pycache__/**,**/*.log,Dockerfile,.dockerignore,.env,.env.*,README.md}"
     }
   },
-  "rewrites": [
+  "redirects": [
     {
       "source": "/",
       "has": [
@@ -17,8 +17,11 @@
           "value": "docs.qedrift.xyz"
         }
       ],
-      "destination": "/docs/index.html"
-    },
+      "destination": "/docs",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
     {
       "source": "/docs",
       "has": [
