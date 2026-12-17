@@ -1,14 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 96" role="img" aria-label="Qedrift">
   <defs>
-    <linearGradient id="ice" gradientUnits="userSpaceOnUse" x1="10" y1="8" x2="54" y2="56">
-      <stop offset="0" stop-color="#EAF4FB"/>
-      <stop offset=".45" stop-color="#8CD7EA"/>
-      <stop offset="1" stop-color="#35C6F5"/>
-    </linearGradient>
-    <linearGradient id="ember" gradientUnits="userSpaceOnUse" x1="24" y1="6" x2="52" y2="58">
-      <stop offset="0" stop-color="#F2B24B"/>
-      <stop offset="1" stop-color="#E4905B"/>
-    </linearGradient>
+<linearGradient id="h1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F4FBFF"/><stop offset="1" stop-color="#8CD7EA"/></linearGradient>
+    <linearGradient id="h2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B8E9F7"/><stop offset="1" stop-color="#35C6F5"/></linearGradient>
+    <linearGradient id="h3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6FD0EC"/><stop offset="1" stop-color="#1E8BC3"/></linearGradient>
+    <linearGradient id="ge" gradientUnits="userSpaceOnUse" x1="225" y1="195" x2="300" y2="288"><stop offset="0" stop-color="#FFE3A8"/><stop offset=".5" stop-color="#F2B24B"/><stop offset="1" stop-color="#E4603B"/></linearGradient>
+    <filter id="gg2" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="7"/></filter>
     <linearGradient id="riftText" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#EAF4FB"/>
       <stop offset=".45" stop-color="#8CD7EA"/>
@@ -19,14 +15,25 @@
   <rect width="380" height="96" rx="20" fill="#0B1118"/>
   <!-- mark -->
   <g transform="translate(16 16)">
-    <rect x="1.5" y="1.5" width="61" height="61" rx="15" fill="#101C26" stroke="#1E2E3C" stroke-width="1.5"/>
-    <g fill="none" stroke="url(#ice)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="34" cy="28" r="15"/>
-      <path d="M19 28 V53"/>
-      <path d="M36.5 43 L50 55" stroke="url(#ember)"/>
-    </g>
-    <path d="M46.5 5 L36.5 20.5 L42.5 24.5 L31 39 L36.5 43.5 L26 60 L23 59 L31.5 43.5 L26.5 39.5 L37.5 25.5 L32 21.5 L42 6 Z" fill="#101C26"/>
-    <path d="M42 6 L32 21.5 L37.5 25.5 L26.5 39.5 L31.5 43.5 L23 59" fill="none" stroke="url(#ember)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1.5" y="1.5" width="61" height="61" rx="15" fill="#101C26" stroke="#1E2E3C" stroke-width="1.5"/>
+  <g transform="translate(32 32) scale(0.19) translate(-179 -173)">
+<g transform="translate(160 160) scale(0.94) translate(-160 -160)">
+    <polygon points="252.8,166.5 230.2,221.0 199.6,194.4 212.4,163.7" fill="url(#h2)"/>
+    <polygon points="225.6,235.5 167.0,259.8 163.9,215.9 196.7,202.3" fill="url(#h3)"/>
+    <polygon points="153.5,252.8 99.0,230.2 125.6,199.6 156.3,212.4" fill="url(#h3)"/>
+    <polygon points="84.5,225.6 60.2,167.0 104.1,163.9 117.7,196.7" fill="url(#h2)"/>
+    <polygon points="67.2,153.5 89.8,99.0 120.4,125.6 107.6,156.3" fill="url(#h1)"/>
+    <polygon points="94.4,84.5 153.0,60.2 156.1,104.1 123.3,117.7" fill="url(#h1)"/>
+    <polygon points="166.5,67.2 221.0,89.8 194.4,120.4 163.7,107.6" fill="url(#h2)"/>
+    <polygon points="235.5,94.4 259.8,153.0 215.9,156.1 202.3,123.3" fill="url(#h2)"/>
+  </g>
+  <!-- lightning bolt leg / tail -->
+  <polygon points="228,198 282,236 255,243 298,286 229,243 258,236" fill="#F2B24B" filter="url(#gg2)" opacity=".9"/>
+  <polygon points="228,198 282,236 255,243 298,286 229,243 258,236" fill="url(#ge)"/>
+  <polygon points="228,198 282,236 255,243 298,286 229,243 258,236" fill="none" stroke="#FFF3D6" stroke-width="1.6" stroke-linejoin="round"/>
+  <!-- spark in the gap -->
+  <path d="M160 122 L171 152 L153 172 L165 196" fill="none" stroke="#FFE3A8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+  </g>
   </g>
   <!-- wordmark: QED (ice white) + RIFT (glacier) -->
   <text x="96" y="64" font-family="Sora, 'Bricolage Grotesque', Inter, system-ui, sans-serif" font-weight="700" font-size="44" letter-spacing="2">
