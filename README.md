@@ -8,6 +8,7 @@ Six games already run on it. You bring the rules and a checker; Qedrift brings t
 <p align="center">
 <a href="https://www.qedrift.xyz"><b>▶ Play live</b></a> ·
 <a href="https://www.qedrift.xyz/#/lab"><b>Engine Lab</b></a> (watch the loop on a real request) ·
+<a href="https://docs.qedrift.xyz"><b>Docs</b></a> ·
 <a href="docs/ADD_YOUR_GAME.md"><b>Add your game</b></a> ·
 <a href="https://www.qedrift.xyz/api/games"><b>API</b></a>
 </p>

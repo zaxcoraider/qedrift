@@ -7,5 +7,27 @@
       "maxDuration": 60,
       "excludeFiles": "{private/**,vendor/**,data/**,runs/**,web/**,**/*.test.py,engine/tests/**,engine/scripts/**,engine/.pytest_cache/**,**/__pycache__/**,**/*.log,Dockerfile,.dockerignore,.env,.env.*,README.md}"
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "docs.qedrift.xyz"
+        }
+      ],
+      "destination": "/docs/index.html"
+    },
+    {
+      "source": "/docs",
+      "has": [
+        {
+          "type": "host",
+          "value": "docs.qedrift.xyz"
+        }
+      ],
+      "destination": "/docs/index.html"
+    }
+  ]
 }
