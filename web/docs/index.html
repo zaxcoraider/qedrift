@@ -281,20 +281,44 @@ GAMES["mygame"] = mygame</code></pre>
 
     <section id="roadmap">
       <h2>Roadmap &amp; honest limits</h2>
-      <h3>Roadmap (not built yet)</h3>
+      <p>Where Qedrift is today, what comes next, and what it does not do yet. Everything under <i>Now</i> is live; everything under <i>Next</i> and <i>Later</i> is not built yet.</p>
+
+      <h3>Now — live</h3>
       <ul>
-        <li><b>No-code rule builder</b> — compose a new checker from blocks (grid, win condition, piece moves) so a new mechanic can be made in the browser without Python.</li>
-        <li><b>AI-assisted checker draft</b> — an AI writes the checker + generator for a described game; a human reviews it and a test suite (known solutions, known unsolvable cases) must pass before the engine trusts it.</li>
-        <li><b>More templates</b> — Nonograms, Sokoban, Klotski, KenKen, Wordle-style, chess tactics: one module each on the same contract.</li>
-        <li><b>RL on the solver reward</b> — free-tier GRPO stalled on the shared pool; a paid-tier run is the next experiment.</li>
-        <li><b>Per-game designer models</b> — the dedicated Lights Out / Sudoku / Maze model is training now.</li>
+        <li><b>Six games on the engine</b> — Ice Push, Quick Math, Lights Out, Mini Sudoku 4×4, Ice Slide Maze, Word Ladders (beta), each with a checker that proves every served puzzle.</li>
+        <li><b>Adaptive loop</b> — model drafts in batches → checker proves → Rune reads the player → best-fit proven puzzle served; generator fill if every draft misses.</li>
+        <li><b>Designer models</b> — combined-v2 (ice, math, Word Ladders), games3-v1 (Mini Sudoku), base GLM 5.3 Flash (Lights Out, Ice Slide Maze), all served on Fireworks SMI.</li>
+        <li><b>Engine Lab, Make a variant, API</b> — see a run step by step, make a proven variant in the browser, or call <code>/api/next</code>, <code>/api/level</code>, <code>/api/math</code>, <code>/api/check</code>.</li>
+        <li><b>Bring your own game</b> — one Python module (prompt, checker, generator, score) puts a new game on the engine — see <a href="#add-game">Add your own game</a>.</li>
       </ul>
-      <h3>Limits</h3>
+
+      <h3>Next — weeks</h3>
+      <table>
+        <tr><th>Item</th><th>What it means</th><th>Why</th></tr>
+        <tr><td><b>Q&amp;A assistant live</b></td><td>A chat endpoint that answers questions about the engine, training and the puzzle-game landscape using <code>qedrift-qa-v1</code> (trained on 75 curated Q&amp;A rows).</td><td>The model is trained and loaded on SMI; it just needs an endpoint and a chat box on the docs.</td></tr>
+        <tr><td><b>More per-game designer models</b></td><td>Train a dedicated model for Lights Out, Ice Slide Maze and Word Ladders (same recipe as games3-v1) and keep only the ones that beat the current designer.</td><td>games3-v1 doubled Mini Sudoku's on-target rate; the other games are still on the generalists.</td></tr>
+        <tr><td><b>Product-loop re-measure</b></td><td>Re-run the 90-request product-loop eval with the final designer per game and publish the clean table.</td><td>The last full run was spoiled by low-balance rate limiting, so it is not published.</td></tr>
+        <tr><td><b>Player feedback round</b></td><td>Put real players on the six games, collect what they say and tune difficulty bands and the Rune plan.</td><td>The loop is measured against checkers; it still needs to be measured against people.</td></tr>
+        <tr><td><b>Hosted API keys &amp; quotas</b></td><td>API keys, per-key rate limits and usage counts for game makers calling the API.</td><td>Today the public API has only a small in-memory rate limit for the demo.</td></tr>
+      </table>
+
+      <h3>Later — months</h3>
+      <table>
+        <tr><th>Item</th><th>What it means</th></tr>
+        <tr><td><b>No-code rule builder</b></td><td>Compose a new checker from blocks (grid, win condition, piece moves) so a brand-new mechanic can be made in the browser without Python.</td></tr>
+        <tr><td><b>AI-assisted checker draft</b></td><td>An AI writes the checker + generator for a described game; a human reviews it and a test suite (known solutions, known unsolvable cases) must pass before the engine trusts it.</td></tr>
+        <tr><td><b>More templates</b></td><td>Nonograms, Sokoban, Klotski, KenKen, Wordle-style, chess tactics — one module each on the same contract.</td></tr>
+        <tr><td><b>RL on the solver reward</b></td><td>Free-tier GRPO stalled on the shared pool; a paid-tier run is the next experiment.</td></tr>
+        <tr><td><b>Player profiles</b></td><td>Remember a player across sessions (skill history, trouble skills) instead of only the last play log.</td></tr>
+      </table>
+
+      <h3>Limits (today)</h3>
       <ul>
         <li>The engine needs a <b>checker</b> — an exact, fast function that proves a puzzle solvable and measures it. No checker, no proof.</li>
         <li>A single model draw is still weak at aiming (8–50% on target per game). The loop is what makes it reliable, not the model alone.</li>
         <li>Word Ladders is beta: the word list is 4,345 four-letter words from the system dictionary, so it accepts some uncommon words.</li>
         <li>Make a variant makes variants of the six games we ship — a new mechanic is a module (see above).</li>
+        <li>Player state is not stored: the adaptive loop reads the play log the game sends with each request.</li>
       </ul>
     </section>
   </main>

@@ -206,13 +206,23 @@ node ../web/test_rules.mjs    # browser rules == Python rules
 | Docs site | `web/docs/` → https://docs.qedrift.xyz |
 | Logo | `web/logo.svg`, `web/logo-wordmark.svg` |
 
-## Roadmap (not built yet)
+## Roadmap (not built yet — full version on [docs.qedrift.xyz](https://docs.qedrift.xyz#roadmap))
+
+**Next — weeks**
+
+- **Q&A assistant live** — a chat endpoint that answers questions about the engine, training and the puzzle-game landscape using `qedrift-qa-v1` (trained on 75 curated Q&A rows; loaded on SMI, needs an endpoint + chat box).
+- **More per-game designer models** — train one model per game (recipe: `scripts/build_games_dataset.py` + one SFT run); so far only Mini Sudoku has a dedicated model that beats the base.
+- **Product-loop re-measure** — re-run the 90-request eval with the final designer per game and publish the clean table.
+- **Player feedback round** — put real players on the six games and tune difficulty bands + the Rune plan from what they say.
+- **Hosted API keys & quotas** — API keys, per-key rate limits and usage counts for game makers (today: a small in-memory demo limit).
+
+**Later — months**
 
 - **No-code rule builder** — compose a new checker from blocks (grid, win condition, piece moves) so a brand-new mechanic can be made in the browser without Python.
 - **AI-assisted checker draft** — an AI writes the checker + generator for a described game; a human reviews it and a test suite (known solutions, known unsolvable cases) must pass before the engine trusts it.
 - **More templates** — Nonograms, Sokoban, Klotski, KenKen, Wordle-style, chess tactics: one module each on the same contract.
 - **RL on the solver reward** — free-tier GRPO stalled on the shared pool; a paid-tier run is the next experiment.
-- **More per-game designer models** — train one model per game (the recipe is in `scripts/build_games_dataset.py` + one SFT run); so far only Mini Sudoku has a dedicated model that beats the base.
+- **Player profiles** — remember a player across sessions instead of only the last play log.
 
 ## Author
 
