@@ -96,10 +96,10 @@ your play log ──► Rune reads how you played ──► plan: easier / hold 
 
 | Game | On target | Chosen puzzle written by the model | Avg time / puzzle |
 |---|---|---|---|
-| Lights Out | 100% | 85% | 5.5 s |
-| Mini Sudoku 4×4 | 100% | 81% | 13.0 s |
-| Ice Slide Maze | 100% | 56% | 21.2 s |
-| Word Ladders | 100% | 67% | 1.6 s |
+| Lights Out | 100% | 96% | 5.5 s |
+| Mini Sudoku 4×4 | 100% | 93% | 1.3 s |
+| Ice Slide Maze | 100% | 56% | 19.9 s |
+| Word Ladders | 100% | 89% | 1.8 s |
 
 Every puzzle a player receives is proven by the game's checker — **0 empty responses even when every model call fails** (the checker's generator returns a proven, on-target puzzle). Each game uses whichever designer model measured better: combined-v2 for math and Word Ladders, games3-v1 for Mini Sudoku, base GLM for Lights Out and Ice Slide Maze.
 
@@ -212,7 +212,6 @@ node ../web/test_rules.mjs    # browser rules == Python rules
 
 - **Q&A assistant live** — a chat endpoint that answers questions about the engine, training and the puzzle-game landscape using `qedrift-qa-v1` (trained on 75 curated Q&A rows; loaded on SMI, needs an endpoint + chat box).
 - **More per-game designer models** — train one model per game (recipe: `scripts/build_games_dataset.py` + one SFT run); so far only Mini Sudoku has a dedicated model that beats the base.
-- **Product-loop re-measure** — re-run the 90-request eval with the final designer per game and publish the clean table.
 - **Player feedback round** — put real players on the six games and tune difficulty bands + the Rune plan from what they say.
 - **Hosted API keys & quotas** — API keys, per-key rate limits and usage counts for game makers (today: a small in-memory demo limit).
 
