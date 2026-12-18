@@ -33,10 +33,13 @@ from .reader import Plan
 GAMES = {"lights": lightsout, "sudoku": minisudoku, "maze": slidemaze, "ladder": wordladder}
 # Measured per game (scripts/games_eval.py, 240 requests each): the combined
 # SFT model wins on Word Ladders (94% valid / 50% on target vs 92/17 for the
-# base model) but is worse on Lights Out, Mini Sudoku and Ice Slide Maze, so
-# those keep the base GLM 5.3 Flash. Override all with QD_GAME_DESIGNER.
+# base model). The dedicated games3-v1 model wins on Mini Sudoku (54/29 vs
+# 47/15 base; in the product loop it made 17/18 served puzzles vs 0/18 for
+# base, 1.3s vs 4.6s) but is worse on Lights Out and Ice Slide Maze, so those
+# two keep the base GLM 5.3 Flash. Override all with QD_GAME_DESIGNER.
 COMBINED = "accounts/zax/models/glm-starter-sl-qedrift-combined-v2"
-GAME_DESIGNERS = {"lights": GLM_FLASH, "sudoku": GLM_FLASH, "maze": GLM_FLASH, "ladder": COMBINED}
+GAMES3 = "accounts/zax/models/glm-starter-sl-qedrift-games3-v1"
+GAME_DESIGNERS = {"lights": GLM_FLASH, "sudoku": GAMES3, "maze": GLM_FLASH, "ladder": COMBINED}
 GAME_DESIGNER = os.environ.get("QD_GAME_DESIGNER")  # None = use GAME_DESIGNERS
 SECONDS_OK = {"easy": 8, "medium": 14, "hard": 22}
 

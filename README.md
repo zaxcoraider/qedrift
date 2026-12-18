@@ -82,15 +82,15 @@ your play log ──► Rune reads how you played ──► plan: easier / hold 
 
 *On target* = solvable + difficulty inside the requested band + uses the requested skill + not trivial (reward 1.0). A single model draw is weak at aiming (8–18%); the **loop** is what makes the product reliable.
 
-**One fine-tune across every game** (single draw per request on fixed request sets):
+**Which fine-tune is best per game** (single draw per request on fixed request sets):
 
-| Game | Base GLM (valid / on target) | Combined SFT v2 (valid / on target) | Designer used |
-|---|---|---|---|
-| Quick Math (60 requests) | 77% / 38% | **100% / 85%** | combined SFT v2 |
-| Word Ladders (240 requests) | 92% / 17% | **94% / 50%** | combined SFT v2 |
-| Lights Out (240 requests) | **79% / 32%** | 29% / 4% | base GLM |
-| Mini Sudoku 4×4 (240 requests) | **47% / 15%** | 35% / 18% | base GLM |
-| Ice Slide Maze (240 requests) | **60% / 27%** | 42% / 2% | base GLM |
+| Game | Base GLM (valid / on target) | Combined SFT v2 (valid / on target) | Dedicated games3-v1 (valid / on target) | Designer used |
+|---|---|---|---|---|
+| Quick Math (60 requests) | 77% / 38% | **100% / 85%** | — | combined-v2 |
+| Word Ladders (240 requests) | 92% / 17% | **94% / 50%** | — | combined-v2 |
+| Lights Out (240 requests) | **79% / 32%** | 29% / 4% | 26% / 18% | base GLM |
+| Mini Sudoku 4×4 (240 requests) | 47% / 15% | 35% / 18% | **54% / 29%** | games3-v1 |
+| Ice Slide Maze (240 requests) | **60% / 27%** | 42% / 2% | 48% / 12% | base GLM |
 
 **The product loop on the four newer games** (90 requests — every game × difficulty × skill, 3 each):
 
@@ -101,7 +101,7 @@ your play log ──► Rune reads how you played ──► plan: easier / hold 
 | Ice Slide Maze | 100% | 56% | 21.2 s |
 | Word Ladders | 100% | 67% | 1.6 s |
 
-Every puzzle a player receives is proven by the game's checker — **0 empty responses even when every model call fails** (the checker's generator returns a proven, on-target puzzle). The combined model is a big win on math and Word Ladders but worse on Lights Out, Sudoku and Maze, so each game uses whichever model measured better.
+Every puzzle a player receives is proven by the game's checker — **0 empty responses even when every model call fails** (the checker's generator returns a proven, on-target puzzle). Each game uses whichever designer model measured better: combined-v2 for math and Word Ladders, games3-v1 for Mini Sudoku, base GLM for Lights Out and Ice Slide Maze.
 
 ---
 
@@ -172,7 +172,7 @@ Set `QD_GAME_DESIGNER` (or the per-game entry in `GAME_DESIGNERS`) to your model
 
 ## Built with Fireworks & Nexus
 
-- **Fireworks training** — GLM 5.3 Flash fine-tuned with serverless SFT on the free tier (LoRA rank 16): pilot 210 rows → SFT v1 2,400 → SFT v2 2,477 → **combined-v2 5,289 rows** (330 steps, 5h 48m, live for ice, math, Word Ladders) → **games3-v1 2,257 rows** (dedicated Lights Out / Sudoku / Maze model, training) → **qa-v1 75 rows** (Q&A assistant, queued).
+- **Fireworks training** — GLM 5.3 Flash fine-tuned with serverless SFT on the free tier (LoRA rank 16): pilot 210 rows → SFT v1 2,400 → SFT v2 2,477 → **combined-v2 5,289 rows** (330 steps, 5h 48m, live for ice, math, Word Ladders) → **games3-v1 2,257 rows** (dedicated Lights Out / Sudoku / Maze model, 213 steps, live for Mini Sudoku) → **qa-v1 75 rows** (Q&A assistant, trained, loaded on SMI).
 - **Fireworks Specialized Model Inference** — the fine-tuned adapters are served on SMI (pay per token, $0 idle). The live site calls them through an **Inference-user service account**.
 - **Rune** — Fireworks' decision model reads every play log into probabilities.
 - **Fireworks Nexus** — Qedrift was built with Claude Code routed through Nexus (`nexus claude`, Nexus Auto). Most of the work ran on Fireworks-hosted open models (deepseek-v4p1-flash, kimi-k3p1-pro, glm-5p3-flash), with Claude for a few hard parts. Nexus dashboard, Dec 15–17: **353.91M tokens, $54, five models** — see [docs.qedrift.xyz](https://docs.qedrift.xyz#nexus).
@@ -212,7 +212,7 @@ node ../web/test_rules.mjs    # browser rules == Python rules
 - **AI-assisted checker draft** — an AI writes the checker + generator for a described game; a human reviews it and a test suite (known solutions, known unsolvable cases) must pass before the engine trusts it.
 - **More templates** — Nonograms, Sokoban, Klotski, KenKen, Wordle-style, chess tactics: one module each on the same contract.
 - **RL on the solver reward** — free-tier GRPO stalled on the shared pool; a paid-tier run is the next experiment.
-- **Per-game designer models** — games3-v1 (Lights Out / Sudoku / Maze) is training now; switch those games over if it beats the base model.
+- **More per-game designer models** — train one model per game (the recipe is in `scripts/build_games_dataset.py` + one SFT run); so far only Mini Sudoku has a dedicated model that beats the base.
 
 ## Author
 
