@@ -42,7 +42,7 @@
   <main class="content">
     <section id="overview">
       <h1>Qedrift Docs</h1>
-      <p class="lede">Qedrift is a level engine for turn-based puzzle games: a trained model drafts puzzles, the game's checker proves each one, a player reader picks the plan, and the best-fit proven puzzle is served. Six games run on it today.</p>
+      <p class="lede">Qedrift is a level engine for turn-based puzzle games: a trained model drafts puzzles, the game's checker proves each one, a player reader picks the plan, and the best-fit proven puzzle is served. Seven games run on it today.</p>
       <div class="card">
         <b>The one promise:</b> a puzzle only reaches the player after a checker has found a full solution. The proof ships with the puzzle. If every model draft fails, the checker-backed generator fills the gap — a request never comes back without a proven puzzle.
       </div>
@@ -54,7 +54,7 @@
       <h3>How many puzzle games are there in the world?</h3>
       <p>There is no exact number. On Steam about <b>26,600–28,100</b> games carried the Puzzle tag in 2025 (≈19% of the catalogue); a broader count that includes unreleased games is ≈<b>45,600</b>. Mobile app stores have tens of thousands of puzzle apps each, and there are hundreds of named puzzle types. <span class="small">(Estimates from public trackers: SteamDB, Games-Stats, Screen Hype — not an exact census.)</span></p>
       <h3>How many puzzle games can be trained with / use the Qedrift engine?</h3>
-      <p>Any turn-based puzzle with an <b>exact, fast checker</b> — rules that can prove a puzzle solvable in milliseconds and measure its difficulty from the proof. Qedrift ships <b>6 games</b> today; roughly <b>20–40 well-known mechanics</b> fit the contract, with hundreds of variants:</p>
+      <p>Any turn-based puzzle with an <b>exact, fast checker</b> — rules that can prove a puzzle solvable in milliseconds and measure its difficulty from the proof. Qedrift ships <b>7 games</b> today; roughly <b>20–40 well-known mechanics</b> fit the contract, with hundreds of variants:</p>
       <table>
         <tr><th>Family</th><th>Examples</th></tr>
         <tr><td>Grid logic</td><td>Sudoku (4×4 to 9×9), Nonograms, Kakuro, KenKen, Slitherlink, Akari, Star Battle, Skyscrapers</td></tr>
@@ -96,6 +96,7 @@
         <tr><td><b>Mini Sudoku 4×4</b></td><td>backtracking, exactly one solution</td><td>clues / gaps</td><td>—</td></tr>
         <tr><td><b>Ice Slide Maze</b></td><td>BFS over slide stops</td><td>fewest slides</td><td>small / medium / large</td></tr>
         <tr><td><b>Word Ladders</b></td><td>BFS over the word graph (4,345 four-letter words)</td><td>shortest ladder</td><td>—</td></tr>
+        <tr><td><b>Mitosis Grid</b> <span class="chip">new</span></td><td>exact: every flip set of size ≤ 2 is simulated (bitmask Life)</td><td>steps + minimum flips</td><td>board 4×4 / 5×5 / 6×6</td></tr>
       </table>
       <figure>
         <img src="/docs/img/make-a-variant.jpg" alt="Make a variant page with a created Lights Out 6x6 variant called Polar Lights">
@@ -194,7 +195,7 @@
         <tr><td>Ice Slide Maze (240 req)</td><td><b>60% / 27%</b></td><td>42% / 2%</td><td>base GLM</td></tr>
       </table>
 
-      <h3>Product loop on the four newer games (90 requests, 3 per game × difficulty × skill)</h3>
+      <h3>Product loop on the four grid games (90 requests, 3 per game × difficulty × skill)</h3>
       <table>
         <tr><th>Game</th><th>On target</th><th>Written by the model</th><th>Avg time / puzzle</th></tr>
         <tr><td>Lights Out</td><td>100%</td><td>96%</td><td>5.5 s</td></tr>
@@ -202,7 +203,7 @@
         <tr><td>Ice Slide Maze</td><td>100%</td><td>56%</td><td>19.9 s</td></tr>
         <tr><td>Word Ladders</td><td>100%</td><td>89%</td><td>1.8 s</td></tr>
       </table>
-      <p class="small">Designer per game: Lights Out + Ice Slide Maze → base GLM 5.3 Flash; Mini Sudoku → <code>games3-v1</code>; Word Ladders → <code>combined-v2</code>. 0 empty responses even when every model call fails — the checker's generator still returns a proven, on-target puzzle.</p>
+      <p class="small">Designer per game: Lights Out + Ice Slide Maze → base GLM 5.3 Flash; Mini Sudoku → <code>games3-v1</code>; Word Ladders → <code>combined-v2</code>. Mitosis Grid (new, 7th game) is on the base GLM for now — its drafts are mostly invalid, so the checker's generator fills; a dedicated fine-tune is next. 0 empty responses even when every model call fails — the checker's generator still returns a proven, on-target puzzle.</p>
     </section>
 
     <section id="nexus">
@@ -240,7 +241,7 @@
       </table>
       <h3>What Nexus built</h3>
       <ul>
-        <li>The engine: solver, checkers for 6 games, the adaptive loop, player reader, generators, tests.</li>
+        <li>The engine: solver, checkers for 7 games, the adaptive loop, player reader, generators, tests.</li>
         <li>The training pipeline: dataset builders, SFT launches on AWS, model promotion and SMI loading.</li>
         <li>The benchmarks: scoreboard, engine loop eval, games eval, product-loop eval.</li>
         <li>The site: Engine Lab, six game screens, Make a variant, logo, docs, README, deploys.</li>
@@ -291,7 +292,7 @@ GAMES["mygame"] = mygame</code></pre>
 
       <h3>Now — live</h3>
       <ul>
-        <li><b>Six games on the engine</b> — Ice Push, Quick Math, Lights Out, Mini Sudoku 4×4, Ice Slide Maze, Word Ladders (beta), each with a checker that proves every served puzzle.</li>
+        <li><b>Seven games on the engine</b> — Ice Push, Quick Math, Lights Out, Mini Sudoku 4×4, Ice Slide Maze, Word Ladders (beta) and Mitosis Grid (new: cellular-automaton puzzle), each with a checker that proves every served puzzle.</li>
         <li><b>Adaptive loop</b> — model drafts in batches → checker proves → Rune reads the player → best-fit proven puzzle served; generator fill if every draft misses.</li>
         <li><b>Designer models</b> — combined-v2 (ice, math, Word Ladders), games3-v1 (Mini Sudoku), base GLM 5.3 Flash (Lights Out, Ice Slide Maze), all served on Fireworks SMI.</li>
         <li><b>Engine Lab, Make a variant, API</b> — see a run step by step, make a proven variant in the browser, or call <code>/api/next</code>, <code>/api/level</code>, <code>/api/math</code>, <code>/api/check</code>.</li>
@@ -302,8 +303,9 @@ GAMES["mygame"] = mygame</code></pre>
       <table>
         <tr><th>Item</th><th>What it means</th><th>Why</th></tr>
         <tr><td><b>Q&amp;A assistant live</b></td><td>A chat endpoint that answers questions about the engine, training and the puzzle-game landscape using <code>qedrift-qa-v1</code> (trained on 75 curated Q&amp;A rows).</td><td>The model is trained; it needs an SMI slot, an endpoint and a chat box on the docs.</td></tr>
+        <tr><td><b>Mitosis Grid designer model</b></td><td>Build a generator-proven dataset for the 7th game and run a free SFT (<code>qedrift-mitosis-v1</code>); today base GLM drafts are mostly invalid and the generator fills.</td><td>Every other game has a trained or measured designer.</td></tr>
         <tr><td><b>More per-game designer models</b></td><td>Train a dedicated model for Lights Out, Ice Slide Maze and Word Ladders (same recipe as games3-v1) and keep only the ones that beat the current designer.</td><td>games3-v1 doubled Mini Sudoku's on-target rate; the other games are still on the generalists.</td></tr>
-        <tr><td><b>Player feedback round</b></td><td>Put real players on the six games, collect what they say and tune difficulty bands and the Rune plan.</td><td>The loop is measured against checkers; it still needs to be measured against people.</td></tr>
+        <tr><td><b>Player feedback round</b></td><td>Put real players on the seven games, collect what they say and tune difficulty bands and the Rune plan.</td><td>The loop is measured against checkers; it still needs to be measured against people.</td></tr>
         <tr><td><b>Hosted API keys &amp; quotas</b></td><td>API keys, per-key rate limits and usage counts for game makers calling the API.</td><td>Today the public API has only a small in-memory rate limit for the demo.</td></tr>
       </table>
 
@@ -322,7 +324,7 @@ GAMES["mygame"] = mygame</code></pre>
         <li>The engine needs a <b>checker</b> — an exact, fast function that proves a puzzle solvable and measures it. No checker, no proof.</li>
         <li>A single model draw is still weak at aiming (8–50% on target per game). The loop is what makes it reliable, not the model alone.</li>
         <li>Word Ladders is beta: the word list is 4,345 four-letter words from the system dictionary, so it accepts some uncommon words.</li>
-        <li>Make a variant makes variants of the six games we ship — a new mechanic is a module (see above).</li>
+        <li>Make a variant makes variants of the seven games we ship — a new mechanic is a module (see above).</li>
         <li>Player state is not stored: the adaptive loop reads the play log the game sends with each request.</li>
       </ul>
     </section>

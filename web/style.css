@@ -733,3 +733,19 @@ body { background: #050B14; }
 .create-head .small-note { font-size: 13.5px; margin-top: 10px; }
 @media (max-width: 860px) { .byo-grid { grid-template-columns: 1fr; } }
 .byo .c-code { white-space: pre; overflow-x: auto; word-break: normal; }
+
+/* ---------- Mitosis Grid ---------- */
+.mi-wrap { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+.mi-head { display: flex; justify-content: space-between; align-items: baseline; width: 100%; max-width: 380px; gap: 12px; font-size: 14px; color: var(--muted); }
+.mi-head b { color: var(--ink); }
+.mi-count { font-variant-numeric: tabular-nums; color: var(--ring); font-weight: 600; white-space: nowrap; }
+.mi-count.full { color: var(--good); }
+.mi-boards { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; justify-content: center; }
+.mi-canvas { display: block; border-radius: 16px; background: radial-gradient(circle at 30% 20%, #10222f, #0a131c 70%); box-shadow: inset 0 0 0 1px #1b2c3a, 0 10px 40px -18px #35c6f566; cursor: pointer; touch-action: manipulation; max-width: 100%; height: auto; transition: box-shadow .25s; }
+.mi-canvas.mi-win { box-shadow: 0 0 0 2px var(--good), 0 0 44px -6px var(--good); }
+.mi-canvas.mi-fail { box-shadow: 0 0 0 2px #e4657a, 0 0 30px -10px #e4657a; }
+.mi-target { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: #0c1620; }
+.mi-tlabel { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--ring); font-weight: 600; }
+.mi-tcanvas { display: block; }
+.mi-actions { display: flex; gap: 10px; }
+@media (max-width: 560px) { .mi-canvas { width: 100% !important; } .mi-target { order: -1; } }

@@ -17,7 +17,7 @@ export function route() {
   const math = hash === '#/math';
   const lab = hash === '#/lab';
   const create = hash === '#/create';
-  const NEW = ['lights', 'sudoku', 'maze', 'ladder'];
+  const NEW = ['lights', 'sudoku', 'maze', 'ladder', 'mitosis'];
   let g2 = null, playOpts = null, customMath = null;
   if (hash.startsWith('#/play?')) {
     const q = new URLSearchParams(hash.slice(7));

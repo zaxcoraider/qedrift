@@ -10,6 +10,7 @@ const BLURB = {
   math: 'Rounds of five mental-math questions, checked exactly.',
   sudoku: 'Fill the 4×4 grid so every row, column and box has 1–4.',
   ladder: 'Change one letter at a time to reach the end word.',
+  mitosis: 'Flip cells, then run Conway’s Game of Life. Match the target.',
 };
 let info = null, picked = 'lights', config = {}, colour = COLOURS[0], last = null;
 

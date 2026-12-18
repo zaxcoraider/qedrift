@@ -25,7 +25,7 @@ Procedural levels have two old problems: they can be **impossible**, and they **
 **Qedrift is two things:**
 
 1. **A live product** — six puzzle games on https://www.qedrift.xyz (Ice Push, Quick Math, Lights Out, Mini Sudoku 4×4, Ice Slide Maze, Word Ladders). Play any of them: the side panel shows what the engine read from your play, why it chose your next puzzle, and every draft its checker rejected.
-2. **An engine for game makers** — the same loop behind all six games, packaged so you can put your own puzzle game on it: you bring the rules and a **checker** (a function that can prove a puzzle solvable and measure its difficulty); Qedrift brings the adaptive loop, the proof, the API and the training recipe.
+2. **An engine for game makers** — the same loop behind all seven games, packaged so you can put your own puzzle game on it: you bring the rules and a **checker** (a function that can prove a puzzle solvable and measure its difficulty); Qedrift brings the adaptive loop, the proof, the API and the training recipe.
 
 **How a level is made (the whole idea in five lines):**
 
@@ -48,14 +48,14 @@ your play log ──► Rune reads how you played ──► plan: easier / hold 
 
 | Click | What you see |
 |---|---|
-| [Play a game](https://www.qedrift.xyz) | Pick any of the six games. After a puzzle the side panel shows the reading, the plan, the proof, and the drafts the checker rejected. |
+| [Play a game](https://www.qedrift.xyz) | Pick any of the seven games. After a puzzle the side panel shows the reading, the plan, the proof, and the drafts the checker rejected. |
 | [Engine Lab](https://www.qedrift.xyz/#/lab) | Watch the loop run on a live request: presets of player logs → drafts → solver verification → selected puzzle + proof replay. |
 | [Make a variant](https://www.qedrift.xyz/#/create) | Pick one of the engines, set its options (board size, maze size, number range), name it, pick a colour → a proven first puzzle, a play link and the API call. |
 | [Docs](https://docs.qedrift.xyz) | How the engine works, how the models are trained, the datasets, the results and the Nexus usage. |
 
 ---
 
-## The six games on the engine
+## The seven games on the engine
 
 | Game | What you do | Checker (the proof) | Difficulty = | Skills it practises |
 |---|---|---|---|---|
@@ -65,6 +65,7 @@ your play log ──► Rune reads how you played ──► plan: easier / hold 
 | **Mini Sudoku 4×4** | fill 1–4 so every row, column and box fits | backtracking, exactly one solution | clues / gaps | empty corners · empty edges · empty centre |
 | **Ice Slide Maze** | slide until a wall stops you, land on the exit | BFS over slide stops | fewest slides | long slides · sharp turns |
 | **Word Ladders** *(beta)* | change one letter at a time, start word → end word | BFS over the word graph (4,345 words) | shortest ladder | vowel steps · end letters |
+| **Mitosis Grid** *(new)* | flip 1–2 cells, then the board runs Conway's Game of Life for 1–4 steps — match the target | exact: every flip set of size ≤ 2 is simulated (bitmask Life) | steps + minimum flips | growth · decay · corners · edges · centre |
 
 ---
 
@@ -92,7 +93,7 @@ your play log ──► Rune reads how you played ──► plan: easier / hold 
 | Mini Sudoku 4×4 (240 requests) | 47% / 15% | 35% / 18% | **54% / 29%** | games3-v1 |
 | Ice Slide Maze (240 requests) | **60% / 27%** | 42% / 2% | 48% / 12% | base GLM |
 
-**The product loop on the four newer games** (90 requests — every game × difficulty × skill, 3 each):
+**The product loop on the four grid games** (90 requests — every game × difficulty × skill, 3 each):
 
 | Game | On target | Chosen puzzle written by the model | Avg time / puzzle |
 |---|---|---|---|
@@ -101,7 +102,7 @@ your play log ──► Rune reads how you played ──► plan: easier / hold 
 | Ice Slide Maze | 100% | 56% | 19.9 s |
 | Word Ladders | 100% | 89% | 1.8 s |
 
-Every puzzle a player receives is proven by the game's checker — **0 empty responses even when every model call fails** (the checker's generator returns a proven, on-target puzzle). Each game uses whichever designer model measured better: combined-v2 for math and Word Ladders, games3-v1 for Mini Sudoku, base GLM for Lights Out and Ice Slide Maze.
+Every puzzle a player receives is proven by the game's checker — **0 empty responses even when every model call fails** (the checker's generator returns a proven, on-target puzzle). Each game uses whichever designer model measured better: combined-v2 for math and Word Ladders, games3-v1 for Mini Sudoku, base GLM for Lights Out and Ice Slide Maze. **Mitosis Grid** (new, 7th game) runs on the engine loop with the base GLM for now — its drafts are mostly invalid, so the checker's generator fills; a dedicated fine-tune is next.
 
 ---
 
@@ -199,7 +200,7 @@ node ../web/test_rules.mjs    # browser rules == Python rules
 |---|---|
 | Engine loop (ice) · generic loop (every other game) | `engine/qedrift/engine.py` · `engine/qedrift/games_engine.py` |
 | Player reader (Rune + facts) · reward | `engine/qedrift/reader.py` · `engine/qedrift/reward.py` |
-| Game checkers + generators | `lightsout.py` · `minisudoku.py` · `slidemaze.py` · `wordladder.py` · `mathq.py` · `rules.py` + `solver.py` (ice) |
+| Game checkers + generators | `lightsout.py` · `minisudoku.py` · `slidemaze.py` · `wordladder.py` · `mitosis.py` · `mathq.py` · `rules.py` + `solver.py` (ice) |
 | Training data builders · benchmarks | `engine/scripts/build_*.py` · `scoreboard.py`, `engine_eval.py`, `games_eval.py`, `games_engine_eval.py` |
 | API (Vercel functions) | `api/level.py`, `api/check.py`, `api/math.py`, `api/next.py`, `api/games.py` |
 | Web app | `web/index.html`, `game.js`, `games.js`, `math.js`, `lab.js`, `create.js`, `home.js`, `style.css` |
@@ -211,8 +212,9 @@ node ../web/test_rules.mjs    # browser rules == Python rules
 **Next — weeks**
 
 - **Q&A assistant live** — a chat endpoint that answers questions about the engine, training and the puzzle-game landscape using `qedrift-qa-v1` (trained on 75 curated Q&A rows; needs an SMI slot, an endpoint + chat box).
+- **Mitosis Grid designer model** — build a generator-proven dataset for the 7th game and run a free SFT (`qedrift-mitosis-v1`); today base GLM drafts are mostly invalid and the generator fills.
 - **More per-game designer models** — train one model per game (recipe: `scripts/build_games_dataset.py` + one SFT run); so far only Mini Sudoku has a dedicated model that beats the base.
-- **Player feedback round** — put real players on the six games and tune difficulty bands + the Rune plan from what they say.
+- **Player feedback round** — put real players on the seven games and tune difficulty bands + the Rune plan from what they say.
 - **Hosted API keys & quotas** — API keys, per-key rate limits and usage counts for game makers (today: a small in-memory demo limit).
 
 **Later — months**

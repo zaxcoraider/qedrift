@@ -3,12 +3,13 @@
    to /api/next {game, log}, get the next proven puzzle for the plan. */
 const $ = id => document.getElementById(id);
 const pct = x => Math.round(x * 100);
-const NAMES = {lights: 'Lights Out', sudoku: 'Mini Sudoku 4×4', maze: 'Ice Slide Maze', ladder: 'Word Ladders'};
+const NAMES = {lights: 'Lights Out', sudoku: 'Mini Sudoku 4×4', maze: 'Ice Slide Maze', ladder: 'Word Ladders', mitosis: 'Mitosis Grid'};
 const HELP = {
   lights: 'Tap a light to flip it and its neighbours. Turn every light off. Every board was checked: the fewest taps is shown above.',
   sudoku: 'Type 1–4 in the empty cells. Every row, column and 2×2 box must contain 1, 2, 3, 4. Press Check when full.',
   maze: 'Arrows or WASD to slide. You keep sliding until a wall stops you. Stop on the glowing exit.',
   ladder: 'Type a 4-letter word that differs from the last word by one letter. Reach the end word.',
+  mitosis: 'Flip up to the shown number of cells, then press Run. The board runs Conway’s Game of Life for the shown number of steps. Match the target exactly.',
 };
 let game = null, data = null, puzzleNo = 0, busy = false, startT = 0, log = null, state = null, words = null;
 let custom = null, startedKey = null;   // a game created on the Create page (name, colour, config)
@@ -79,7 +80,7 @@ function load(d) {
   $('g2-help').textContent = HELP[game];
   feedback('');
   showPanel(d);
-  ({lights: loadLights, sudoku: loadSudoku, maze: loadMaze, ladder: loadLadder})[game](p);
+  ({lights: loadLights, sudoku: loadSudoku, maze: loadMaze, ladder: loadLadder, mitosis: loadMitosis})[game](p);
   if (game !== 'ladder') {
     const skip = document.createElement('button'); skip.className = 'btn tiny ghost g2-skip'; skip.textContent = 'Give up · next puzzle';
     skip.onclick = () => { if (!busy) finish(false); };
@@ -241,6 +242,149 @@ async function loadLadder(p) {
     if (w === goal) { feedback(`Reached ${goal}!`, 'ok'); finish(true); }
   });
   $('wl-input').focus({preventScroll: true});
+}
+
+// ---------- Mitosis Grid ----------
+function loadMitosis(p) {
+  const body = (p.answer_text.match(/```[a-z]*\n?([\s\S]*?)```/)?.[1] || p.answer_text).trim();
+  const lines = body.split('\n').map(s => s.trim()).filter(Boolean);
+  const K = parseInt(lines[0].split(/\s+/).pop(), 10);
+  const E = parseInt(lines[1].split(/\s+/).pop(), 10);
+  const ti = lines.findIndex(l => l.replace(/\s+/g, '').toLowerCase() === 'target');
+  const start = lines.slice(3, ti).map(r => r.replace(/\s+/g, ''));
+  const target = lines.slice(ti + 1).map(r => r.replace(/\s+/g, ''));
+  const n = start.length;
+  const startB = start.map(r => [...r].map(Number));
+  const targetB = target.map(r => [...r].map(Number));
+  let curB = startB.map(r => r.slice());
+  const flipped = new Set();
+  let animating = false;
+  $('g2-par').textContent = `min edits: ${p.features.min_edits}`;
+
+  const area = $('g2-area'); area.innerHTML = '';
+  const wrap = document.createElement('div'); wrap.className = 'mi-wrap';
+  const head = document.createElement('div'); head.className = 'mi-head';
+  head.innerHTML = `<span>Flip up to <b>${E}</b> cell${E > 1 ? 's' : ''} · then <b>${K}</b> step${K > 1 ? 's' : ''} of Life</span><span class="mi-count"></span>`;
+  const countEl = head.querySelector('.mi-count');
+  const boards = document.createElement('div'); boards.className = 'mi-boards';
+  const mainC = document.createElement('canvas'); mainC.className = 'mi-canvas'; mainC.setAttribute('aria-label', 'Mitosis Grid board');
+  const tgtBox = document.createElement('div'); tgtBox.className = 'mi-target';
+  const tLabel = document.createElement('div'); tLabel.className = 'mi-tlabel'; tLabel.textContent = 'Target';
+  const tgtC = document.createElement('canvas'); tgtC.className = 'mi-tcanvas';
+  tgtBox.append(tLabel, tgtC);
+  boards.append(mainC, tgtBox);
+  const actions = document.createElement('div'); actions.className = 'mi-actions';
+  const runB = document.createElement('button'); runB.className = 'btn primary'; runB.textContent = '▶ Run';
+  const resetB = document.createElement('button'); resetB.className = 'btn ghost'; resetB.textContent = '↺ Reset';
+  actions.append(runB, resetB);
+  wrap.append(head, boards, actions); area.appendChild(wrap);
+
+  const CELL = 54, GAP = 8, PAD = 8, TC = 24, TG = 5, TP = 5;
+  const size = n * CELL + (n - 1) * GAP + PAD * 2;
+  const tsize = n * TC + (n - 1) * TG + TP * 2;
+  const setup = (cv, s) => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = s * dpr; cv.height = s * dpr; cv.style.width = s + 'px'; cv.style.height = s + 'px';
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); return c;
+  };
+  const ctx = setup(mainC, size), tctx = setup(tgtC, tsize);
+  const life = b => b.map((row, r) => row.map((v, c) => {
+    let k = 0;
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue;
+      const rr2 = r + dr, cc = c + dc;
+      if (rr2 >= 0 && rr2 < n && cc >= 0 && cc < n && b[rr2][cc]) k++;
+    }
+    return (v ? (k === 2 || k === 3) : k === 3) ? 1 : 0;
+  }));
+  const box = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
+  const glowCell = (c, x, y, s, alive, alpha) => {
+    box(c, x, y, s, s, Math.max(4, s * 0.2)); c.fillStyle = 'rgba(16,28,38,0.92)'; c.fill();
+    c.lineWidth = 1; c.strokeStyle = 'rgba(48,74,94,0.75)'; c.stroke();
+    if (alive > 0.001) {
+      const inset = s * 0.09, g = c.createRadialGradient(x + s / 2, y + s / 2, 1, x + s / 2, y + s / 2, s / 2);
+      g.addColorStop(0, '#C4F6FF'); g.addColorStop(0.5, '#35C6F5'); g.addColorStop(1, '#0F6E9B');
+      c.save(); c.globalAlpha = Math.max(0, Math.min(1, alpha)); c.shadowColor = '#35C6F5'; c.shadowBlur = s * 0.34;
+      box(c, x + inset, y + inset, s - 2 * inset, s - 2 * inset, Math.max(4, s * 0.16)); c.fillStyle = g; c.fill(); c.restore();
+    }
+  };
+  const drawBoard = (from, to = null, t = 1) => {
+    ctx.clearRect(0, 0, size, size);
+    for (let i = 0; i < n * n; i++) {
+      const r = Math.floor(i / n), c = i % n;
+      const x = PAD + c * (CELL + GAP), y = PAD + r * (CELL + GAP);
+      const a = from[r][c], b = to ? to[r][c] : a;
+      const alive = a === b ? a : a ? 1 - t : t;
+      glowCell(ctx, x, y, CELL, alive, 1);
+      if (flipped.has(i)) { box(ctx, x + 1.5, y + 1.5, CELL - 3, CELL - 3, 11); ctx.lineWidth = 2; ctx.strokeStyle = '#F2B24B'; ctx.stroke(); }
+    }
+    if (to && t >= 1) { ctx.save(); ctx.strokeStyle = 'rgba(53,198,245,0.25)'; ctx.lineWidth = 1; ctx.strokeRect(PAD / 2, PAD / 2, size - PAD, size - PAD); ctx.restore(); }
+  };
+  const drawTarget = () => {
+    tctx.clearRect(0, 0, tsize, tsize);
+    for (let i = 0; i < n * n; i++) {
+      const r = Math.floor(i / n), c = i % n;
+      const x = TP + c * (TC + TG), y = TP + r * (TC + TG);
+      box(tctx, x, y, TC, TC, 6); tctx.fillStyle = 'rgba(16,28,38,0.92)'; tctx.fill();
+      tctx.lineWidth = 1; tctx.strokeStyle = 'rgba(48,74,94,0.75)'; tctx.stroke();
+      if (targetB[r][c]) {
+        const g = tctx.createRadialGradient(x + TC / 2, y + TC / 2, 1, x + TC / 2, y + TC / 2, TC / 2);
+        g.addColorStop(0, '#FFE9C2'); g.addColorStop(0.55, '#F2B24B'); g.addColorStop(1, '#A86A12');
+        tctx.save(); tctx.shadowColor = '#F2B24B'; tctx.shadowBlur = 10;
+        box(tctx, x + 3, y + 3, TC - 6, TC - 6, 5); tctx.fillStyle = g; tctx.fill(); tctx.restore();
+      }
+    }
+  };
+  const drawCount = () => { countEl.textContent = `${flipped.size} / ${E} edit${E > 1 ? 's' : ''}`; countEl.classList.toggle('full', flipped.size >= E); };
+  const reset = (countUndo = true) => {
+    if (animating) return;
+    if (countUndo && flipped.size) log.undos++;
+    curB = startB.map(r => r.slice()); flipped.clear(); drawBoard(curB); drawCount();
+    runB.disabled = false; feedback('');
+  };
+  mainC.addEventListener('click', e => {
+    if (busy || animating) return;
+    const rect = mainC.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (size / rect.width), y = (e.clientY - rect.top) * (size / rect.height);
+    const c = Math.floor((x - PAD) / (CELL + GAP)), r = Math.floor((y - PAD) / (CELL + GAP));
+    if (r < 0 || r >= n || c < 0 || c >= n) return;
+    const i = r * n + c;
+    if (flipped.has(i)) { flipped.delete(i); curB[r][c] ^= 1; }
+    else if (flipped.size < E) { flipped.add(i); curB[r][c] ^= 1; log.moves++; }
+    else { feedback(`You can flip ${E} cell${E > 1 ? 's' : ''} — press Reset to start over.`, 'warn'); return; }
+    drawBoard(curB); drawCount(); feedback('');
+  });
+  resetB.onclick = () => reset();
+  runB.onclick = () => {
+    if (busy || animating) return;
+    animating = true; runB.disabled = true;
+    const seq = [curB.map(r => r.slice())];
+    for (let s = 0; s < K; s++) seq.push(life(seq[seq.length - 1]));
+    const dur = 430; let idx = 0, t0 = performance.now();
+    const frame = now => {
+      const t = Math.min(1, (now - t0) / dur);
+      drawBoard(seq[idx], seq[idx + 1], t);
+      if (t < 1) { requestAnimationFrame(frame); return; }
+      idx++;
+      if (idx < seq.length - 1) { t0 = now; requestAnimationFrame(frame); return; }
+      curB = seq[seq.length - 1].map(r => r.slice());
+      animating = false;
+      const win = curB.every((row, r) => row.every((v, c) => v === targetB[r][c]));
+      if (win) {
+        mainC.classList.add('mi-win');
+        feedback('Solved — the board matches the target!', 'ok');
+        setTimeout(() => finish(true), 700);
+      } else {
+        mainC.classList.add('mi-fail');
+        log.wrong++; log.mistakes.push(curB.map(r => r.join('')).join('\n'));
+        feedback('Not the target yet — it resets in a second.', 'bad');
+        setTimeout(() => { mainC.classList.remove('mi-fail'); reset(false); }, 1100);
+      }
+    };
+    requestAnimationFrame(frame);
+  };
+  drawBoard(curB); drawTarget(); drawCount();
+  feedback('');
 }
 
 // ---------- input + start ----------
