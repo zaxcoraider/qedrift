@@ -26,11 +26,11 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 
-from . import lightsout, minisudoku, mitosis, slidemaze, wordladder
+from . import lightsout, minisudoku, mitosis, slidemaze, vialfall, wordladder
 from .fireworks import GLM_FLASH, FireworksError, chat, rune
 from .reader import Plan
 
-GAMES = {"lights": lightsout, "sudoku": minisudoku, "maze": slidemaze, "ladder": wordladder, "mitosis": mitosis}
+GAMES = {"lights": lightsout, "sudoku": minisudoku, "maze": slidemaze, "ladder": wordladder, "mitosis": mitosis, "vialfall": vialfall}
 # Measured per game (scripts/games_eval.py, 240 requests each): the combined
 # SFT model wins on Word Ladders (94% valid / 50% on target vs 92/17 for the
 # base model). The dedicated games3-v1 model wins on Mini Sudoku (54/29 vs
@@ -39,7 +39,7 @@ GAMES = {"lights": lightsout, "sudoku": minisudoku, "maze": slidemaze, "ladder":
 # two keep the base GLM 5.3 Flash. Override all with QD_GAME_DESIGNER.
 COMBINED = "accounts/zax/models/glm-starter-sl-qedrift-combined-v2"
 GAMES3 = "accounts/zax/models/glm-starter-sl-qedrift-games3-v1"
-GAME_DESIGNERS = {"lights": GLM_FLASH, "sudoku": GAMES3, "maze": GLM_FLASH, "ladder": COMBINED, "mitosis": GLM_FLASH}
+GAME_DESIGNERS = {"lights": GLM_FLASH, "sudoku": GAMES3, "maze": GLM_FLASH, "ladder": COMBINED, "mitosis": GLM_FLASH, "vialfall": GLM_FLASH}
 GAME_DESIGNER = os.environ.get("QD_GAME_DESIGNER")  # None = use GAME_DESIGNERS
 SECONDS_OK = {"easy": 8, "medium": 14, "hard": 22}
 
@@ -214,7 +214,7 @@ def next_puzzle(game: str, log: dict | None = None, n: int = 10, k: int = 1,
 def game_info() -> list[dict]:
     """Machine-readable list of games + how to call the engine (for game makers)."""
     out = []
-    names = {"lights": "Lights Out", "sudoku": "Mini Sudoku 4×4", "maze": "Ice Slide Maze", "ladder": "Word Ladders (beta)", "mitosis": "Mitosis Grid"}
+    names = {"lights": "Lights Out", "sudoku": "Mini Sudoku 4×4", "maze": "Ice Slide Maze", "ladder": "Word Ladders (beta)", "mitosis": "Mitosis Grid", "vialfall": "Vialfall"}
     for gid, mod in GAMES.items():
         out.append({"id": gid, "name": names[gid], "levels": list(mod.LEVELS),
                     "skills": {d: list(s) for d, s in mod.SKILLS_FOR.items()},

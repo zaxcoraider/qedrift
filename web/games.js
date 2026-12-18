@@ -1,15 +1,17 @@
 /* Four more games on the same engine: Lights Out, Mini Sudoku 4×4, Ice Slide
    Maze, Word Ladders. One generic screen: play the puzzle, send the play log
    to /api/next {game, log}, get the next proven puzzle for the plan. */
+import {mountVialfall, unmountVialfall} from './vialfall.js';
 const $ = id => document.getElementById(id);
 const pct = x => Math.round(x * 100);
-const NAMES = {lights: 'Lights Out', sudoku: 'Mini Sudoku 4×4', maze: 'Ice Slide Maze', ladder: 'Word Ladders', mitosis: 'Mitosis Grid'};
+const NAMES = {lights: 'Lights Out', sudoku: 'Mini Sudoku 4×4', maze: 'Ice Slide Maze', ladder: 'Word Ladders', mitosis: 'Mitosis Grid', vialfall: 'Vialfall'};
 const HELP = {
   lights: 'Tap a light to flip it and its neighbours. Turn every light off. Every board was checked: the fewest taps is shown above.',
   sudoku: 'Type 1–4 in the empty cells. Every row, column and 2×2 box must contain 1, 2, 3, 4. Press Check when full.',
   maze: 'Arrows or WASD to slide. You keep sliding until a wall stops you. Stop on the glowing exit.',
   ladder: 'Type a 4-letter word that differs from the last word by one letter. Reach the end word.',
   mitosis: 'Flip up to the shown number of cells, then press Run. The board runs Conway’s Game of Life for the shown number of steps. Match the target exactly.',
+  vialfall: 'Tap a tube to pick it up, then tap another tube to pour. You can only pour onto the same colour or into an empty tube. Make every tube one colour to win.',
 };
 let game = null, data = null, puzzleNo = 0, busy = false, startT = 0, log = null, state = null, words = null;
 let custom = null, startedKey = null;   // a game created on the Create page (name, colour, config)
@@ -80,7 +82,7 @@ function load(d) {
   $('g2-help').textContent = HELP[game];
   feedback('');
   showPanel(d);
-  ({lights: loadLights, sudoku: loadSudoku, maze: loadMaze, ladder: loadLadder, mitosis: loadMitosis})[game](p);
+  ({lights: loadLights, sudoku: loadSudoku, maze: loadMaze, ladder: loadLadder, mitosis: loadMitosis, vialfall: loadVialfall})[game](p);
   if (game !== 'ladder') {
     const skip = document.createElement('button'); skip.className = 'btn tiny ghost g2-skip'; skip.textContent = 'Give up · next puzzle';
     skip.onclick = () => { if (!busy) finish(false); };
@@ -385,6 +387,19 @@ function loadMitosis(p) {
   };
   drawBoard(curB); drawTarget(); drawCount();
   feedback('');
+}
+
+// ---------- Vialfall ----------
+function loadVialfall(p) {
+  $('g2-par').textContent = `min moves: ${p.features.min_moves}`;
+  const area = $('g2-area');
+  unmountVialfall(area);
+  area.innerHTML = '';
+  feedback('');
+  mountVialfall(area, p, {
+    move: () => { log.moves++; },
+    solved: () => { feedback('Solved!', 'ok'); finish(true); },
+  });
 }
 
 // ---------- input + start ----------

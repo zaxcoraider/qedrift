@@ -11,6 +11,7 @@ const BLURB = {
   sudoku: 'Fill the 4×4 grid so every row, column and box has 1–4.',
   ladder: 'Change one letter at a time to reach the end word.',
   mitosis: 'Flip cells, then run Conway’s Game of Life. Match the target.',
+  vialfall: 'Pour liquid between tubes until every tube holds one colour.',
 };
 let info = null, picked = 'lights', config = {}, colour = COLOURS[0], last = null;
 
