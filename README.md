@@ -172,10 +172,10 @@ Set `QD_GAME_DESIGNER` (or the per-game entry in `GAME_DESIGNERS`) to your model
 
 ## Built with Fireworks & Nexus
 
-- **Fireworks training** — GLM 5.3 Flash fine-tuned with serverless SFT on the free tier (LoRA rank 16): pilot 210 rows → SFT v1 2,400 → SFT v2 2,477 → **combined-v2 5,289 rows** (330 steps, 5h 48m, live for ice, math, Word Ladders) → **games3-v1 2,257 rows** (dedicated Lights Out / Sudoku / Maze model, 213 steps, live for Mini Sudoku) → **qa-v1 75 rows** (Q&A assistant, trained, loaded on SMI).
+- **Fireworks training** — GLM 5.3 Flash fine-tuned with serverless SFT on the free tier (LoRA rank 16): pilot 210 rows → SFT v1 2,400 → SFT v2 2,477 → **combined-v2 5,289 rows** (330 steps, 5h 48m, live for ice, math, Word Ladders) → **games3-v1 2,257 rows** (dedicated Lights Out / Sudoku / Maze model, 213 steps, live for Mini Sudoku) → **qa-v1 75 rows** (Q&A assistant, trained, not deployed yet).
 - **Fireworks Specialized Model Inference** — the fine-tuned adapters are served on SMI (pay per token, $0 idle). The live site calls them through an **Inference-user service account**.
 - **Rune** — Fireworks' decision model reads every play log into probabilities.
-- **Fireworks Nexus** — Qedrift was built with Claude Code routed through Nexus (`nexus claude`, Nexus Auto). Most of the work ran on Fireworks-hosted open models (deepseek-v4p1-flash, kimi-k3p1-pro, glm-5p3-flash), with Claude for a few hard parts. Nexus dashboard, Dec 15–17: **353.91M tokens across five models** — see [docs.qedrift.xyz](https://docs.qedrift.xyz#nexus).
+- **Fireworks Nexus** — Qedrift was built with Claude Code routed through Nexus (`nexus claude`, Nexus Auto). Most of the work ran on Fireworks-hosted open models (deepseek-v4p1-flash, kimi-k3p1-pro, glm-5p3-flash), with Claude for a few hard parts. Nexus dashboard, Dec 15–18: **424.68M tokens across five models**, **$109 saved** vs Claude Opus 5.5 — see [docs.qedrift.xyz](https://docs.qedrift.xyz#nexus).
 - RL/SFT loops from the [Fireworks Training Cookbook](https://github.com/fw-ai-external/cookbook) (Apache 2.0); `engine/rl/train_rl.py` adapts its DeepMath serverless GRPO example (free-tier RL stalled on the shared pool — SFT + selection is what shipped).
 - Code written with AI assistance (Claude Code through Fireworks Nexus). The games, level formats and rules are original to this project.
 
@@ -210,7 +210,7 @@ node ../web/test_rules.mjs    # browser rules == Python rules
 
 **Next — weeks**
 
-- **Q&A assistant live** — a chat endpoint that answers questions about the engine, training and the puzzle-game landscape using `qedrift-qa-v1` (trained on 75 curated Q&A rows; loaded on SMI, needs an endpoint + chat box).
+- **Q&A assistant live** — a chat endpoint that answers questions about the engine, training and the puzzle-game landscape using `qedrift-qa-v1` (trained on 75 curated Q&A rows; needs an SMI slot, an endpoint + chat box).
 - **More per-game designer models** — train one model per game (recipe: `scripts/build_games_dataset.py` + one SFT run); so far only Mini Sudoku has a dedicated model that beats the base.
 - **Player feedback round** — put real players on the six games and tune difficulty bands + the Rune plan from what they say.
 - **Hosted API keys & quotas** — API keys, per-key rate limits and usage counts for game makers (today: a small in-memory demo limit).

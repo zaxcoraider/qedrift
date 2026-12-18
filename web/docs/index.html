@@ -142,7 +142,7 @@
         <tr><td><code>glm-starter-sl-qedrift-sft-v2</code></td><td>2,477</td><td>ice + 77 self-improved levels</td><td>worse than v1 — unloaded</td></tr>
         <tr><td><code>glm-starter-sl-qedrift-combined-v2</code></td><td>5,289</td><td>one model for all 6 games + math (2 epochs, 330 steps, 5h48m)</td><td><b>live</b>: ice, math, Word Ladders</td></tr>
         <tr><td><code>glm-starter-sl-qedrift-games3-v1</code></td><td>2,257</td><td>dedicated Lights Out + Sudoku + Maze model (3 epochs, 213 steps) — wins on Sudoku: 54% valid / 29% on target vs 47 / 15 for base</td><td><b>live</b>: Mini Sudoku (Lights Out and Maze keep base GLM, which measured better)</td></tr>
-        <tr><td><code>qedrift-qa-v1</code></td><td>75</td><td>separate Q&amp;A assistant about the engine, training and the puzzle-game landscape (24 epochs)</td><td>trained, loaded on SMI (not wired to an endpoint yet)</td></tr>
+        <tr><td><code>qedrift-qa-v1</code></td><td>75</td><td>separate Q&amp;A assistant about the engine, training and the puzzle-game landscape (24 epochs)</td><td>trained (not deployed yet — needs an SMI slot + an endpoint)</td></tr>
       </table>
     </section>
 
@@ -209,13 +209,19 @@
       <h2>Nexus usage</h2>
       <p>Qedrift was built with <b>Claude Code routed through Fireworks Nexus</b> (<code>nexus login</code> → <code>nexus claude</code> → Claude Code on <b>Nexus Auto</b>). Auto picks the model per request: most of the building ran on Fireworks-hosted open models (deepseek-v4p1-flash, kimi-k3p1-pro, glm-5p3-flash), with Claude for a few hard parts.</p>
       <div class="card">
-        <span class="chip good">Nexus dashboard</span> Dec 15–17: <b>353.91M tokens</b> · five models routed: deepseek-v4p1-flash-1214, claude-opus-5-5 (Closed), kimi-k3p1-pro, deepseek-v4p1-flash-1017, glm-5p3-flash.
+        <span class="chip good">Nexus dashboard</span> Dec 15–18: <b>424.68M tokens</b> · five models routed: deepseek-v4p1-flash-1214, claude-opus-5-5 (Closed), kimi-k3p1-pro, deepseek-v4p1-flash-1017, glm-5p3-flash.
       </div>
       <figure>
-        <img src="/docs/img/nexus-usage.png" alt="Nexus dashboard — Nexus Usage, tokens over time by model, Dec 15–17, 353.91M total tokens" onload="document.getElementById('nexus-slot').style.display='none'" onerror="this.closest('figure').classList.add('missing')">
-        <figcaption>Nexus dashboard → Analytics → Usage: token consumption over time by model (UTC), Dec 15–17. Total 353.91M tokens.</figcaption>
+        <img src="/docs/img/nexus-usage.png" alt="Nexus dashboard — Nexus Usage, tokens over time by model, Dec 15–18, 424.68M total tokens" onerror="this.closest('figure').classList.add('missing')">
+        <figcaption>Nexus dashboard → Analytics → Usage: token consumption over time by model (UTC), Dec 15–18. Total 424.68M tokens.</figcaption>
       </figure>
-      <div class="slot" id="nexus-slot" style="display:none">Nexus dashboard screenshot (redacted) goes here — save it as <code>web/docs/img/nexus-usage.png</code>.</div>
+      <div class="card">
+        <span class="chip good">Nexus savings</span> <b>$109 saved</b> vs Claude Opus 5.5 · 95% cache hit rate · $10 spend vs est. $119 all on Claude Opus 5.5 (Nexus dashboard → Analytics → Savings, last 14 days UTC).
+      </div>
+      <figure>
+        <img src="/docs/img/nexus-savings.png" alt="Nexus dashboard — Savings: total saved $109 vs Claude Opus 5.5, cache hit rate 95%, spend $10 vs est. $119" onerror="this.closest('figure').classList.add('missing')">
+        <figcaption>Nexus dashboard → Analytics → Savings: spend vs the Claude Opus 5.5 baseline. $109 saved (91.8%).</figcaption>
+      </figure>
       <h3>Usage export (open models)</h3>
       <table>
         <tr><th>Model</th><th>Tokens (prompt + cached + completion)</th><th>Days</th></tr>
@@ -295,7 +301,7 @@ GAMES["mygame"] = mygame</code></pre>
       <h3>Next — weeks</h3>
       <table>
         <tr><th>Item</th><th>What it means</th><th>Why</th></tr>
-        <tr><td><b>Q&amp;A assistant live</b></td><td>A chat endpoint that answers questions about the engine, training and the puzzle-game landscape using <code>qedrift-qa-v1</code> (trained on 75 curated Q&amp;A rows).</td><td>The model is trained and loaded on SMI; it just needs an endpoint and a chat box on the docs.</td></tr>
+        <tr><td><b>Q&amp;A assistant live</b></td><td>A chat endpoint that answers questions about the engine, training and the puzzle-game landscape using <code>qedrift-qa-v1</code> (trained on 75 curated Q&amp;A rows).</td><td>The model is trained; it needs an SMI slot, an endpoint and a chat box on the docs.</td></tr>
         <tr><td><b>More per-game designer models</b></td><td>Train a dedicated model for Lights Out, Ice Slide Maze and Word Ladders (same recipe as games3-v1) and keep only the ones that beat the current designer.</td><td>games3-v1 doubled Mini Sudoku's on-target rate; the other games are still on the generalists.</td></tr>
         <tr><td><b>Player feedback round</b></td><td>Put real players on the six games, collect what they say and tune difficulty bands and the Rune plan.</td><td>The loop is measured against checkers; it still needs to be measured against people.</td></tr>
         <tr><td><b>Hosted API keys &amp; quotas</b></td><td>API keys, per-key rate limits and usage counts for game makers calling the API.</td><td>Today the public API has only a small in-memory rate limit for the demo.</td></tr>
