@@ -123,3 +123,14 @@ def test_config_variants():
     out = ME.make_round(Plan("medium", "times tables", "t", {}), n=0, k=5, config={"max_number": 20}, rng=random.Random(2))
     assert out["questions"] and all(mathq.check(q["text"]).max_number <= 20 for q in out["questions"])
     assert GE.game_info()[0]["config"]  # games advertise their options
+
+
+def test_variant_designer_routing():
+    from qedrift import games_engine as GE
+    assert GE._designer("lights", {"size": 6}) == GE.GAMES4
+    assert GE._designer("maze", {"size": "small"}) == GE.GAMES4
+    assert GE._designer("maze", {"size": "large"}) == GE.GAMES4
+    assert GE._designer("lights", {}) == GE.GAME_DESIGNERS["lights"]
+    assert GE._designer("lights", {"size": 5}) == GE.GAME_DESIGNERS["lights"]
+    assert GE._designer("maze", {"size": "medium"}) == GE.GAME_DESIGNERS["maze"]
+    assert GE._designer("sudoku", {}) == GE.GAME_DESIGNERS["sudoku"]

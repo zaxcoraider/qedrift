@@ -40,7 +40,23 @@ GAMES = {"lights": lightsout, "sudoku": minisudoku, "maze": slidemaze, "ladder":
 COMBINED = "accounts/zax/models/glm-starter-sl-qedrift-combined-v2"
 GAMES3 = "accounts/zax/models/glm-starter-sl-qedrift-games3-v1"
 GAME_DESIGNERS = {"lights": GLM_FLASH, "sudoku": GAMES3, "maze": GLM_FLASH, "ladder": COMBINED, "mitosis": GLM_FLASH, "vialfall": GLM_FLASH}
+# Variant designer (scripts/variants_eval.py + product loop, 126 + 42 requests):
+# games4-v1 was trained on the variants. Single draw: Lights Out 6x6 100% valid
+# / 43% on target (base 69/17), maze small 61/19 (base 6/0), maze large 31/11
+# (base 0/0). Product loop: maze small 58% model-made in 1.9s (base 25% in
+# 31s), maze large 75% in 1.9s (base 0% in 25s), Lights Out 6x6 78% in 1.5s
+# (base 72% in 5.6s). It is worse on the default 5x5 Lights Out and default
+# maze, so it is used ONLY for these variant configs.
+GAMES4 = "accounts/zax/models/glm-starter-sl-qedrift-games4-v1"
+VARIANT_DESIGNERS = {("lights", "size", 6): GAMES4, ("maze", "size", "small"): GAMES4, ("maze", "size", "large"): GAMES4}
 GAME_DESIGNER = os.environ.get("QD_GAME_DESIGNER")  # None = use GAME_DESIGNERS
+
+
+def _designer(game: str, config: dict) -> str:
+    for k, v in config.items():
+        if (game, k, v) in VARIANT_DESIGNERS:
+            return VARIANT_DESIGNERS[(game, k, v)]
+    return GAME_DESIGNERS[game]
 SECONDS_OK = {"easy": 8, "medium": 14, "hard": 22}
 
 QUESTIONS = {
@@ -163,7 +179,7 @@ def next_puzzle(game: str, log: dict | None = None, n: int = 10, k: int = 1,
     one level)."""
     mod = _mod(game)
     config = normalize_config(game, config)
-    model = model or GAME_DESIGNER or GAME_DESIGNERS[game]
+    model = model or GAME_DESIGNER or _designer(game, config)
     extra = {"reasoning_effort": "low"} if model == GLM_FLASH else {}
     plan = plan or plan_game(game, log, ask=ask)
     t = time.perf_counter()

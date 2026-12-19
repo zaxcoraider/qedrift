@@ -103,7 +103,17 @@ your play log ──► Rune reads how you played ──► plan: easier / hold 
 | Ice Slide Maze | 100% | 56% | 19.9 s |
 | Word Ladders | 100% | 89% | 1.8 s |
 
-Every puzzle a player receives is proven by the game's checker — **0 empty responses even when every model call fails** (the checker's generator returns a proven, on-target puzzle). Each game uses whichever designer model measured better: combined-v2 for math and Word Ladders, games3-v1 for Mini Sudoku, base GLM for Lights Out and Ice Slide Maze. **Mitosis Grid** (7th game) and **Vialfall** (8th, new) run on the engine loop with the base GLM for now — their drafts are mostly invalid, so the checker's generator fills; dedicated fine-tunes are next.
+Every puzzle a player receives is proven by the game's checker — **0 empty responses even when every model call fails** (the checker's generator returns a proven, on-target puzzle). Each game uses whichever designer model measured better: combined-v2 for math and Word Ladders, games3-v1 for Mini Sudoku, base GLM for Lights Out and Ice Slide Maze. **Mitosis Grid** (7th game) and **Vialfall** (8th, new) run on the engine loop with the base GLM for now — their drafts are mostly invalid, so the checker's generator fills.
+
+**Variants — dedicated games4-v1 model** (trained on 1,445 generator-proven rows for 6×6 Lights Out and small/large mazes; 138 steps):
+
+| Variant (product loop, 14 requests each) | On target | Model-made: base GLM → games4-v1 | Avg time: base → games4-v1 |
+|---|---|---|---|
+| Lights Out 6×6 | 100% | 72% → **78%** | 5.6 s → **1.5 s** |
+| Ice Slide Maze small | 100% | 25% → **58%** | 31.4 s → **1.9 s** |
+| Ice Slide Maze large | 100% | 0% → **75%** | 24.7 s → **1.9 s** |
+
+Single draws on the same variants: Lights Out 6×6 **100% valid / 43% on target** (base 69% / 17%), maze small **61% / 19%** (base 6% / 0%), maze large **31% / 11%** (base 0% / 0%). The same model is worse than base on the default 5×5 Lights Out (24% / 10%) and default maze (48% / 12%) — so the engine uses games4-v1 **only** for those variant configs (`VARIANT_DESIGNERS` in `games_engine.py`), and base GLM everywhere else. A `mitosis-v1` fine-tune (640 rows) was also trained and measured: 5% valid / 2% on target single draw and ~0% model-made in the loop, so it is not deployed.
 
 ---
 
@@ -174,7 +184,7 @@ Set `QD_GAME_DESIGNER` (or the per-game entry in `GAME_DESIGNERS`) to your model
 
 ## Built with Fireworks & Nexus
 
-- **Fireworks training** — GLM 5.3 Flash fine-tuned with serverless SFT on the free tier (LoRA rank 16): pilot 210 rows → SFT v1 2,400 → SFT v2 2,477 → **combined-v2 5,289 rows** (330 steps, 5h 48m, live for ice, math, Word Ladders) → **games3-v1 2,257 rows** (dedicated Lights Out / Sudoku / Maze model, 213 steps, live for Mini Sudoku) → **qa-v1 75 rows** (Q&A assistant, trained, not deployed yet).
+- **Fireworks training** — GLM 5.3 Flash fine-tuned with serverless SFT on the free tier (LoRA rank 16): pilot 210 rows → SFT v1 2,400 → SFT v2 2,477 → **combined-v2 5,289 rows** (330 steps, 5h 48m, live for ice, math, Word Ladders) → **games3-v1 2,257 rows** (dedicated Lights Out / Sudoku / Maze model, 213 steps, live for Mini Sudoku) → **games4-v1 1,445 rows** (6×6 Lights Out + small/large maze variants, 138 steps, live for variants) → **mitosis-v1 640 rows** (trained, did not beat the generator fill, not deployed) → **qa-v1 75 rows** (Q&A assistant, trained, not deployed yet).
 - **Fireworks Specialized Model Inference** — the fine-tuned adapters are served on SMI (pay per token, $0 idle). The live site calls them through an **Inference-user service account**.
 - **Rune** — Fireworks' decision model reads every play log into probabilities.
 - **Fireworks Nexus** — Qedrift was built with Claude Code routed through Nexus (`nexus claude`, Nexus Auto). Most of the work ran on Fireworks-hosted open models (deepseek-v4p1-flash, kimi-k3p1-pro, glm-5p3-flash), with Claude for a few hard parts. Nexus dashboard, Dec 15–18: **424.68M tokens across five models**, **$109 saved** vs Claude Opus 5.5 — see [docs.qedrift.xyz](https://docs.qedrift.xyz#nexus).
@@ -189,7 +199,7 @@ Set `QD_GAME_DESIGNER` (or the per-game entry in `GAME_DESIGNERS`) to your model
 cp .env.example .env          # then put your Fireworks API key in .env (never commit it)
 cd engine
 uv sync
-uv run pytest                 # 59 tests: checkers, solver, reader, reward, engine loop, variants
+uv run pytest                 # 67 tests: checkers, solver, reader, reward, engine loop, variants
 uv run python -m qedrift.server 8787
 # open http://localhost:8787
 node ../web/test_rules.mjs    # browser rules == Python rules
