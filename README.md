@@ -3,7 +3,7 @@
 <h1 align="center">Qedrift</h1>
 
 <p align="center"><b>A level engine for turn-based puzzle games: a trained model drafts a puzzle for the player, a checker proves it is solvable, and the best proven fit is served.</b><br>
-Six playable games already run on it — and any game maker can put their own puzzle on it.</p>
+Eight playable games already run on it — and any game maker can put their own puzzle on it.</p>
 
 <p align="center">
 <a href="https://www.qedrift.xyz"><b>▶ Play the games</b></a> ·
@@ -24,7 +24,7 @@ Procedural levels have two old problems: they can be **impossible**, and they **
 
 **Qedrift is two things:**
 
-1. **A live product** — six puzzle games on https://www.qedrift.xyz (Ice Push, Quick Math, Lights Out, Mini Sudoku 4×4, Ice Slide Maze, Word Ladders). Play any of them: the side panel shows what the engine read from your play, why it chose your next puzzle, and every draft its checker rejected.
+1. **A live product** — eight puzzle games on https://www.qedrift.xyz (Ice Push, Quick Math, Lights Out, Mini Sudoku 4×4, Ice Slide Maze, Word Ladders, Mitosis Grid, Vialfall). Play any of them: the side panel shows what the engine read from your play, why it chose your next puzzle, and every draft its checker rejected.
 2. **An engine for game makers** — the same loop behind all eight games, packaged so you can put your own puzzle game on it: you bring the rules and a **checker** (a function that can prove a puzzle solvable and measure its difficulty); Qedrift brings the adaptive loop, the proof, the API and the training recipe.
 
 **How a level is made (the whole idea in five lines):**
@@ -121,7 +121,7 @@ Single draws on the same variants: Lights Out 6×6 **100% valid / 43% on target*
 
 **You bring:** rules + a **checker** (valid? difficulty? skills? the proof), a prompt that tells the model your puzzle format, and a checker-backed generator `sample_for` (training data + fallback). **Qedrift gives you:** the adaptive loop, the player reader, the proof panel, the API, the benchmarks and the training recipe.
 
-### 1 · Call the API on the six existing games
+### 1 · Call the API on the eight existing games
 
 ```bash
 # what games exist: levels, skills, options, formats
@@ -178,7 +178,7 @@ uv run python scripts/games_engine_eval.py 3
 
 Set `QD_GAME_DESIGNER` (or the per-game entry in `GAME_DESIGNERS`) to your model. What training buys, measured on Quick Math: single-draw **on target 38% → 85%** (base GLM → fine-tune). What the loop adds on top: **100% of served puzzles proven and on target** even when the model's drafts miss.
 
-**Honest limits:** the engine needs a **checker** — an exact, fast function that proves a puzzle solvable and measures it (no checker, no proof). A single model draw is imperfect; the loop makes it reliable. Word Ladders is beta (accepts some uncommon words). *Make a variant* makes variants of the six shipped games, not new rules — a new mechanic is a module. It is not a drop-in library for arbitrary games: the prompt, reward and generator are per game.
+**Honest limits:** the engine needs a **checker** — an exact, fast function that proves a puzzle solvable and measures it (no checker, no proof). A single model draw is imperfect; the loop makes it reliable. Word Ladders is beta (accepts some uncommon words). *Make a variant* makes variants of the eight shipped games, not new rules — a new mechanic is a module. It is not a drop-in library for arbitrary games: the prompt, reward and generator are per game.
 
 ---
 
@@ -187,7 +187,7 @@ Set `QD_GAME_DESIGNER` (or the per-game entry in `GAME_DESIGNERS`) to your model
 - **Fireworks training** — GLM 5.3 Flash fine-tuned with serverless SFT on the free tier (LoRA rank 16): pilot 210 rows → SFT v1 2,400 → SFT v2 2,477 → **combined-v2 5,289 rows** (330 steps, 5h 48m, live for ice, math, Word Ladders) → **games3-v1 2,257 rows** (dedicated Lights Out / Sudoku / Maze model, 213 steps, live for Mini Sudoku) → **games4-v1 1,445 rows** (6×6 Lights Out + small/large maze variants, 138 steps, live for variants) → **mitosis-v1 640 rows** (trained, did not beat the generator fill, not deployed) → **qa-v1 75 rows** (Q&A assistant, trained, not deployed yet).
 - **Fireworks Specialized Model Inference** — the fine-tuned adapters are served on SMI (pay per token, $0 idle). The live site calls them through an **Inference-user service account**.
 - **Rune** — Fireworks' decision model reads every play log into probabilities.
-- **Fireworks Nexus** — Qedrift was built with Claude Code routed through Nexus (`nexus claude`, Nexus Auto). Most of the work ran on Fireworks-hosted open models (deepseek-v4p1-flash, kimi-k3p1-pro, glm-5p3-flash), with Claude for a few hard parts. Nexus dashboard, Dec 15–18: **424.68M tokens across five models**, **$109 saved** vs Claude Opus 5.5 — see [docs.qedrift.xyz](https://docs.qedrift.xyz#nexus).
+- **Fireworks Nexus** — Qedrift was built with Claude Code routed through Nexus (`nexus claude`, Nexus Auto). Most of the work ran on Fireworks-hosted open models (deepseek-v4p1-flash, kimi-k3p1-pro, glm-5p3-flash), with Claude Opus 5.5 and a little Haiku 4.5 for a few hard parts. Nexus dashboard, Dec 15–19: **494.50M tokens across six models**, **$143 saved (93%)** vs Claude Opus 5.5 — see [docs.qedrift.xyz](https://docs.qedrift.xyz#nexus).
 - RL/SFT loops from the [Fireworks Training Cookbook](https://github.com/fw-ai-external/cookbook) (Apache 2.0); `engine/rl/train_rl.py` adapts its DeepMath serverless GRPO example (free-tier RL stalled on the shared pool — SFT + selection is what shipped).
 - Code written with AI assistance (Claude Code through Fireworks Nexus). The games, level formats and rules are original to this project.
 

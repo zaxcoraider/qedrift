@@ -208,7 +208,7 @@
         <tr><td>Ice Slide Maze</td><td>100%</td><td>56%</td><td>19.9 s</td></tr>
         <tr><td>Word Ladders</td><td>100%</td><td>89%</td><td>1.8 s</td></tr>
       </table>
-      <p class="small">Designer per game: Lights Out + Ice Slide Maze → base GLM 5.3 Flash; Mini Sudoku → <code>games3-v1</code>; Word Ladders → <code>combined-v2</code>. Mitosis Grid (7th game) and Vialfall (8th, new) are on the base GLM for now — their drafts are mostly invalid, so the checker's generator fills; dedicated fine-tunes are next. 0 empty responses even when every model call fails — the checker's generator still returns a proven, on-target puzzle.</p>
+      <p class="small">Designer per game: Lights Out + Ice Slide Maze → base GLM 5.3 Flash; Mini Sudoku → <code>games3-v1</code>; Word Ladders → <code>combined-v2</code>. Mitosis Grid (7th game) and Vialfall (8th, new) are on the base GLM for now — their drafts are mostly invalid, so the checker's generator fills. A dedicated <code>mitosis-v1</code> fine-tune was trained and measured (5% valid / 2% on target single draw, ~0% model-made in the loop) — not deployed; a Vialfall fine-tune is next. 0 empty responses even when every model call fails — the checker's generator still returns a proven, on-target puzzle.</p>
 
       <h3>Variants — dedicated games4-v1 model (product loop, 14 requests each)</h3>
       <table>
@@ -224,18 +224,18 @@
       <h2>Nexus usage</h2>
       <p>Qedrift was built with <b>Claude Code routed through Fireworks Nexus</b> (<code>nexus login</code> → <code>nexus claude</code> → Claude Code on <b>Nexus Auto</b>). Auto picks the model per request: most of the building ran on Fireworks-hosted open models (deepseek-v4p1-flash, kimi-k3p1-pro, glm-5p3-flash), with Claude for a few hard parts.</p>
       <div class="card">
-        <span class="chip good">Nexus dashboard</span> Dec 15–18: <b>424.68M tokens</b> · five models routed: deepseek-v4p1-flash-1214, claude-opus-5-5 (Closed), kimi-k3p1-pro, deepseek-v4p1-flash-1017, glm-5p3-flash.
+        <span class="chip good">Nexus dashboard</span> Dec 15–19: <b>494.50M tokens</b> · six models routed: deepseek-v4p1-flash-1214, claude-opus-5-5 (Closed), kimi-k3p1-pro, deepseek-v4p1-flash-1017, glm-5p3-flash, claude-haiku-4-5-20251001 (Closed).
       </div>
       <figure>
-        <img src="/docs/img/nexus-usage.png" alt="Nexus dashboard — Nexus Usage, tokens over time by model, Dec 15–18, 424.68M total tokens" onerror="this.closest('figure').classList.add('missing')">
-        <figcaption>Nexus dashboard → Analytics → Usage: token consumption over time by model (UTC), Dec 15–18. Total 424.68M tokens.</figcaption>
+        <img src="/docs/img/nexus-usage.png" alt="Nexus dashboard — Nexus Usage, tokens over time by model, Dec 15–19, 494.50M total tokens" onerror="this.closest('figure').classList.add('missing')">
+        <figcaption>Nexus dashboard → Analytics → Usage: token consumption over time by model (UTC), Dec 15–19. Total 494.50M tokens.</figcaption>
       </figure>
       <div class="card">
-        <span class="chip good">Nexus savings</span> <b>$109 saved</b> vs Claude Opus 5.5 · 95% cache hit rate · $10 spend vs est. $119 all on Claude Opus 5.5 (Nexus dashboard → Analytics → Savings, last 14 days UTC).
+        <span class="chip good">Nexus savings</span> <b>$143 saved (93.0%)</b> vs Claude Opus 5.5 · 95% cache hit rate · $11 spend vs est. $154 all on Claude Opus 5.5 (Nexus dashboard → Analytics → Savings, last 7 days UTC).
       </div>
       <figure>
-        <img src="/docs/img/nexus-savings.png" alt="Nexus dashboard — Savings: total saved $109 vs Claude Opus 5.5, cache hit rate 95%, spend $10 vs est. $119" onerror="this.closest('figure').classList.add('missing')">
-        <figcaption>Nexus dashboard → Analytics → Savings: spend vs the Claude Opus 5.5 baseline. $109 saved (91.8%).</figcaption>
+        <img src="/docs/img/nexus-savings.png" alt="Nexus dashboard — Savings: total saved $143 vs Claude Opus 5.5, cache hit rate 95%, spend $11 vs est. $154" onerror="this.closest('figure').classList.add('missing')">
+        <figcaption>Nexus dashboard → Analytics → Savings: spend vs the Claude Opus 5.5 baseline. $143 saved (93.0%).</figcaption>
       </figure>
       <h3>Usage export (open models)</h3>
       <table>
@@ -258,7 +258,7 @@
         <li>The engine: solver, checkers for 8 games, the adaptive loop, player reader, generators, tests.</li>
         <li>The training pipeline: dataset builders, SFT launches on AWS, model promotion and SMI loading.</li>
         <li>The benchmarks: scoreboard, engine loop eval, games eval, product-loop eval.</li>
-        <li>The site: Engine Lab, six game screens, Make a variant, logo, docs, README, deploys.</li>
+        <li>The site: Engine Lab, eight game screens, Make a variant, logo, docs, README, deploys.</li>
       </ul>
       <p>And the product itself runs on Fireworks: GLM 5.3 Flash fine-tuned on Fireworks training (free tier), served on Specialized Model Inference, with Rune reading players — all through a Fireworks service account (Inference user) on the live site.</p>
     </section>
